@@ -1,0 +1,3058 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Loloit Marketplace API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication and user profile
+  - name: listings
+    description: Marketplace listings
+  - name: categories
+    description: Product categories
+  - name: favorites
+    description: User favorites
+  - name: conversations
+    description: Messaging
+  - name: transactions
+    description: Purchases and sales
+  - name: notifications
+    description: User notifications
+  - name: reviews
+    description: User reviews
+  - name: upload
+    description: File uploads
+  - name: stats
+    description: Dashboard statistics
+  - name: auctions
+    description: Loloit Live Bid auctions
+  - name: offers
+    description: Loloit Deal negotiations
+  - name: beauty
+    description: Beauty Lolit service-provider bookings
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # ===== AUTH / USER PROFILE =====
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+    patch:
+      operationId: updateMe
+      tags: [auth]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /auth/sync:
+    post:
+      operationId: syncUser
+      tags: [auth]
+      summary: Sync Clerk user to database
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserSync"
+      responses:
+        "200":
+          description: Synced user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/username-suggestions:
+    get:
+      operationId: getUsernameSuggestions
+      tags: [auth]
+      summary: Get 5 random thematic username suggestions
+      responses:
+        "200":
+          description: Suggestions list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [suggestions]
+                properties:
+                  suggestions:
+                    type: array
+                    items:
+                      type: string
+
+  /users/username:
+    post:
+      operationId: setUsername
+      tags: [auth]
+      summary: Set username for the current user (one-time setup)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetUsernameInput"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Invalid or taken username
+        "401":
+          description: Unauthorized
+
+  /users/{username}:
+    get:
+      operationId: getUserByUsername
+      tags: [auth]
+      summary: Get public user profile
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+
+  /users/{username}/listings:
+    get:
+      operationId: getUserListings
+      tags: [listings]
+      summary: Get listings by user
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: status
+          in: query
+          description: Filter by listing status. "ALL" returns every status but is only permitted for the authenticated owner of the account.
+          schema:
+            type: string
+            enum: [ACTIVE, HIDDEN, ARCHIVED, ALL]
+      responses:
+        "200":
+          description: User listings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingPage"
+
+  # ===== CATEGORIES =====
+  /categories:
+    get:
+      operationId: getCategories
+      tags: [categories]
+      summary: Get all categories with subcategories
+      responses:
+        "200":
+          description: Categories list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+
+  /categories/{slug}:
+    get:
+      operationId: getCategoryBySlug
+      tags: [categories]
+      summary: Get category with subcategories
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "404":
+          description: Not found
+
+  # ===== LISTINGS =====
+  /listings:
+    get:
+      operationId: getListings
+      tags: [listings]
+      summary: Browse/search listings
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: categorySlug
+          in: query
+          schema:
+            type: string
+        - name: subcategorySlug
+          in: query
+          schema:
+            type: string
+        - name: condition
+          in: query
+          schema:
+            type: string
+        - name: minPrice
+          in: query
+          schema:
+            type: number
+        - name: maxPrice
+          in: query
+          schema:
+            type: number
+        - name: listingType
+          in: query
+          schema:
+            type: string
+            enum: [DIRECT, AUCTION, NEGOTIABLE]
+        - name: brand
+          in: query
+          schema:
+            type: string
+        - name: color
+          in: query
+          schema:
+            type: string
+        - name: size
+          in: query
+          schema:
+            type: string
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            enum: [newest, price_asc, price_desc, popular]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 24
+      responses:
+        "200":
+          description: Listings page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingPage"
+    post:
+      operationId: createListing
+      tags: [listings]
+      summary: Create a new listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListingInput"
+      responses:
+        "201":
+          description: Created listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+
+  /listings/featured:
+    get:
+      operationId: getFeaturedListings
+      tags: [listings]
+      summary: Get featured/trending listings for homepage
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 12
+      responses:
+        "200":
+          description: Featured listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Listing"
+
+  /listings/{id}:
+    get:
+      operationId: getListing
+      tags: [listings]
+      summary: Get listing details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Listing details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateListing
+      tags: [listings]
+      summary: Update listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListingPatch"
+      responses:
+        "200":
+          description: Updated listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+    delete:
+      operationId: deleteListing
+      tags: [listings]
+      summary: Delete listing
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /listings/{id}/similar:
+    get:
+      operationId: getSimilarListings
+      tags: [listings]
+      summary: Get similar listings
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 6
+      responses:
+        "200":
+          description: Similar listings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Listing"
+
+  # ===== FAVORITES =====
+  /favorites:
+    get:
+      operationId: getMyFavorites
+      tags: [favorites]
+      summary: Get current user's favorites
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 24
+      responses:
+        "200":
+          description: Favorites
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ListingPage"
+
+  /favorites/{listingId}:
+    post:
+      operationId: addFavorite
+      tags: [favorites]
+      summary: Add listing to favorites
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FavoriteStatus"
+    delete:
+      operationId: removeFavorite
+      tags: [favorites]
+      summary: Remove listing from favorites
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FavoriteStatus"
+
+  /favorites/check/{listingId}:
+    get:
+      operationId: checkFavorite
+      tags: [favorites]
+      summary: Check if listing is favorited
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Favorite status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FavoriteStatus"
+
+  # ===== CONVERSATIONS & MESSAGES =====
+  /conversations:
+    get:
+      operationId: getConversations
+      tags: [conversations]
+      summary: Get user's conversations
+      responses:
+        "200":
+          description: Conversations list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Conversation"
+    post:
+      operationId: createConversation
+      tags: [conversations]
+      summary: Start a conversation about a listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConversationInput"
+      responses:
+        "201":
+          description: Conversation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+
+  /conversations/{id}:
+    get:
+      operationId: getConversation
+      tags: [conversations]
+      summary: Get conversation with messages
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Conversation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Conversation"
+
+  /conversations/{id}/messages:
+    post:
+      operationId: sendMessage
+      tags: [conversations]
+      summary: Send a message in a conversation
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Message"
+
+  /conversations/{id}/read:
+    post:
+      operationId: markConversationRead
+      tags: [conversations]
+      summary: Mark conversation as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # ===== TRANSACTIONS =====
+  /transactions:
+    get:
+      operationId: getTransactions
+      tags: [transactions]
+      summary: Get user's transactions (as buyer or seller)
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [buyer, seller]
+        - name: listingId
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Transactions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionPage"
+    post:
+      operationId: createTransaction
+      tags: [transactions]
+      summary: Create a transaction (initiate purchase)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionInput"
+      responses:
+        "201":
+          description: Transaction created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /transactions/{id}:
+    get:
+      operationId: getTransaction
+      tags: [transactions]
+      summary: Get transaction details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /transactions/{id}/status:
+    patch:
+      operationId: updateTransactionStatus
+      tags: [transactions]
+      summary: Update transaction status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionStatusUpdate"
+      responses:
+        "200":
+          description: Updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /transactions/seller-payout-summary:
+    get:
+      operationId: getSellerPayoutSummary
+      tags: [transactions]
+      summary: Seller payout summary – escrow amounts by state
+      responses:
+        "200":
+          description: Payout summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SellerPayoutSummary"
+        "401":
+          description: Unauthorized
+
+  /transactions/{id}/confirm:
+    post:
+      operationId: confirmDelivery
+      tags: [transactions]
+      summary: Buyer confirms delivery – releases escrow and triggers seller payout
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          description: Bad request
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
+  /transactions/{id}/dispute:
+    post:
+      operationId: disputeTransaction
+      tags: [transactions]
+      summary: Buyer reports a problem – sets DISPUTED status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DisputeInput"
+      responses:
+        "200":
+          description: Updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          description: Bad request
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
+  /transactions/{id}/initiate-payment:
+    post:
+      operationId: initiatePayment
+      tags: [transactions]
+      summary: Unified payment initiation – channel=web returns Stripe Elements clientSecret, channel=mobile returns hosted checkoutUrl
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel]
+              properties:
+                channel:
+                  type: string
+                  enum: [web, mobile]
+      responses:
+        "200":
+          description: Payment initiation data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InitiatePaymentResult"
+        "400":
+          description: Bad request
+        "404":
+          description: Not found
+
+  /transactions/{id}/payment-intent:
+    post:
+      operationId: createPaymentIntent
+      tags: [transactions]
+      summary: Create Stripe PaymentIntent for a transaction (web checkout)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: PaymentIntent created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentIntentResult"
+        "400":
+          description: Bad request
+        "404":
+          description: Not found
+
+  /transactions/{id}/checkout-session:
+    post:
+      operationId: createCheckoutSession
+      tags: [transactions]
+      summary: Create Stripe Checkout Session for a transaction (mobile checkout)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Checkout session URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutSessionResult"
+        "400":
+          description: Bad request
+        "404":
+          description: Not found
+
+  /transactions/{id}/ilolit-claim:
+    post:
+      operationId: createIlolitClaim
+      tags: [transactions]
+      summary: Create an Ilolit protection claim
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IlolitClaimInput"
+      responses:
+        "201":
+          description: Ilolit claim created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IlolitClaim"
+
+  # ===== REVIEWS =====
+  /reviews:
+    post:
+      operationId: createReview
+      tags: [reviews]
+      summary: Create a review for a transaction
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewInput"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Review"
+
+  /users/{username}/reviews:
+    get:
+      operationId: getUserReviews
+      tags: [reviews]
+      summary: Get reviews for a user
+      parameters:
+        - name: username
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Reviews
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Review"
+
+  # ===== NOTIFICATIONS =====
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      summary: Get user notifications
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPage"
+
+  /notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark a notification as read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Marked read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  # ===== STATS / DASHBOARD =====
+  /stats/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [stats]
+      summary: Get dashboard statistics for current user
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /stats/marketplace:
+    get:
+      operationId: getMarketplaceStats
+      tags: [stats]
+      summary: Get public marketplace statistics
+      responses:
+        "200":
+          description: Marketplace stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketplaceStats"
+
+  # ===== AUCTIONS =====
+  /auctions:
+    get:
+      operationId: getAuctions
+      tags: [auctions]
+      summary: List active auctions
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Auctions page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuctionPage"
+
+  /auctions/{listingId}:
+    get:
+      operationId: getAuction
+      tags: [auctions]
+      summary: Get auction for a listing
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Auction details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Auction"
+        "404":
+          description: Not found
+
+  /auctions/{listingId}/bids:
+    get:
+      operationId: getAuctionBids
+      tags: [auctions]
+      summary: Get bid history for an auction
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Bid history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Bid"
+    post:
+      operationId: placeBid
+      tags: [auctions]
+      summary: Place a bid on an auction
+      parameters:
+        - name: listingId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BidInput"
+      responses:
+        "201":
+          description: Bid placed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bid"
+        "400":
+          description: Invalid bid
+
+  /auctions/my/bids:
+    get:
+      operationId: getMyBids
+      tags: [auctions]
+      summary: Get current user's bid history across all auctions
+      responses:
+        "200":
+          description: My bids
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Bid"
+
+  # ===== OFFERS =====
+  /offers:
+    get:
+      operationId: getMyOffers
+      tags: [offers]
+      summary: Get current user's offers (as buyer or seller)
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [buyer, seller]
+      responses:
+        "200":
+          description: Offers list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Offer"
+    post:
+      operationId: createOffer
+      tags: [offers]
+      summary: Create an offer on a negotiable listing
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfferInput"
+      responses:
+        "201":
+          description: Offer created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+
+  /offers/{id}:
+    get:
+      operationId: getOffer
+      tags: [offers]
+      summary: Get offer details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Offer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+
+  /offers/{id}/respond:
+    post:
+      operationId: respondToOffer
+      tags: [offers]
+      summary: Accept, reject, or counter an offer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfferResponse"
+      responses:
+        "200":
+          description: Offer updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+
+  /offers/{id}/withdraw:
+    post:
+      operationId: withdrawOffer
+      tags: [offers]
+      summary: Withdraw an offer (buyer only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Withdrawn
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+
+  # ===== BEAUTY =====
+  /beauty/providers:
+    get:
+      operationId: getBeautyProviders
+      tags: [beauty]
+      summary: Search/list beauty service providers
+      parameters:
+        - name: region
+          in: query
+          schema:
+            type: string
+        - name: serviceType
+          in: query
+          schema:
+            type: string
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Providers page
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyProviderPage"
+    post:
+      operationId: registerBeautyProvider
+      tags: [beauty]
+      summary: Register as a beauty service provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeautyProviderInput"
+      responses:
+        "201":
+          description: Provider profile created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyProvider"
+        "400":
+          description: Invalid input
+
+  /beauty/providers/me:
+    get:
+      operationId: getMyBeautyProvider
+      tags: [beauty]
+      summary: Get current user's own provider profile (if any)
+      responses:
+        "200":
+          description: My provider profile
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/BeautyProvider"
+                  - type: "null"
+
+  /beauty/providers/{id}:
+    get:
+      operationId: getBeautyProvider
+      tags: [beauty]
+      summary: Get a provider's public profile with services and portfolio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Provider profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyProvider"
+        "404":
+          description: Not found
+    patch:
+      operationId: updateBeautyProvider
+      tags: [beauty]
+      summary: Update own provider profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeautyProviderInput"
+      responses:
+        "200":
+          description: Updated provider
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyProvider"
+        "403":
+          description: Forbidden
+
+  /beauty/providers/{id}/services:
+    post:
+      operationId: createBeautyServiceOffering
+      tags: [beauty]
+      summary: Add a service offering to own provider profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeautyServiceOfferingInput"
+      responses:
+        "201":
+          description: Service offering created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyServiceOffering"
+
+  /beauty/services/{id}:
+    patch:
+      operationId: updateBeautyServiceOffering
+      tags: [beauty]
+      summary: Update own service offering
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeautyServiceOfferingInput"
+      responses:
+        "200":
+          description: Updated service offering
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyServiceOffering"
+    delete:
+      operationId: deleteBeautyServiceOffering
+      tags: [beauty]
+      summary: Delete own service offering
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success:
+                    type: boolean
+
+  /beauty/providers/{id}/portfolio:
+    post:
+      operationId: createBeautyPortfolioItem
+      tags: [beauty]
+      summary: Add a portfolio image to own provider profile
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeautyPortfolioItemInput"
+      responses:
+        "201":
+          description: Portfolio item created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyPortfolioItem"
+
+  /beauty/portfolio/{id}:
+    delete:
+      operationId: deleteBeautyPortfolioItem
+      tags: [beauty]
+      summary: Delete own portfolio item
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success:
+                    type: boolean
+
+  /beauty/providers/{id}/time-slots:
+    get:
+      operationId: getBeautyTimeSlots
+      tags: [beauty]
+      summary: Get provider's weekly recurring availability
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Time slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BeautyTimeSlot"
+    put:
+      operationId: replaceBeautyTimeSlots
+      tags: [beauty]
+      summary: Replace provider's weekly recurring availability
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slots]
+              properties:
+                slots:
+                  type: array
+                  items:
+                    $ref: "#/components/schemas/BeautyTimeSlotInput"
+      responses:
+        "200":
+          description: Updated time slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BeautyTimeSlot"
+
+  /beauty/providers/{id}/availability:
+    get:
+      operationId: getBeautyAvailability
+      tags: [beauty]
+      summary: Get available booking start times for a provider on a given date
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: serviceOfferingId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Available start times (HH:MM)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  /beauty/providers/{id}/reviews:
+    get:
+      operationId: getBeautyProviderReviews
+      tags: [beauty]
+      summary: List reviews for a provider
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Reviews page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, page, limit]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/BeautyReview"
+                  total:
+                    type: integer
+                  page:
+                    type: integer
+                  limit:
+                    type: integer
+
+  /beauty/bookings:
+    get:
+      operationId: getMyBeautyBookings
+      tags: [beauty]
+      summary: Get current user's beauty bookings (as customer or provider)
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [customer, provider]
+      responses:
+        "200":
+          description: Bookings list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BeautyBooking"
+    post:
+      operationId: createBeautyBooking
+      tags: [beauty]
+      summary: Create a booking with a provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeautyBookingInput"
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyBooking"
+        "400":
+          description: Invalid input
+        "409":
+          description: Time slot no longer available
+
+  /beauty/bookings/{id}:
+    get:
+      operationId: getBeautyBooking
+      tags: [beauty]
+      summary: Get booking details (parties only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Booking
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyBooking"
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+
+  /beauty/bookings/{id}/respond:
+    post:
+      operationId: respondToBeautyBooking
+      tags: [beauty]
+      summary: Confirm or reject a pending booking (provider only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeautyBookingRespondInput"
+      responses:
+        "200":
+          description: Booking updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyBooking"
+
+  /beauty/bookings/{id}/cancel:
+    post:
+      operationId: cancelBeautyBooking
+      tags: [beauty]
+      summary: Cancel a booking (customer or provider)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Booking cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyBooking"
+
+  /beauty/bookings/{id}/complete:
+    post:
+      operationId: completeBeautyBooking
+      tags: [beauty]
+      summary: Mark a confirmed booking as completed (provider only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Booking completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyBooking"
+
+  /beauty/bookings/{id}/reviews:
+    post:
+      operationId: createBeautyReview
+      tags: [beauty]
+      summary: Leave a review for a completed booking (customer only)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeautyReviewInput"
+      responses:
+        "201":
+          description: Review created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeautyReview"
+
+  /beauty/favorites:
+    get:
+      operationId: getMyBeautyFavorites
+      tags: [beauty]
+      summary: List current user's favorited beauty providers
+      responses:
+        "200":
+          description: Favorited providers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/BeautyProvider"
+
+  /beauty/favorites/{providerId}:
+    post:
+      operationId: addBeautyFavorite
+      tags: [beauty]
+      summary: Favorite a beauty provider
+      parameters:
+        - name: providerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Favorited
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, favorited]
+                properties:
+                  success:
+                    type: boolean
+                  favorited:
+                    type: boolean
+    delete:
+      operationId: removeBeautyFavorite
+      tags: [beauty]
+      summary: Unfavorite a beauty provider
+      parameters:
+        - name: providerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Unfavorited
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, favorited]
+                properties:
+                  success:
+                    type: boolean
+                  favorited:
+                    type: boolean
+
+  # ===== UPLOAD =====
+  /upload/presign:
+    post:
+      operationId: getUploadUrl
+      tags: [upload]
+      summary: Get presigned URL for image upload
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadRequest"
+      responses:
+        "200":
+          description: Upload URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadResponse"
+
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    SuccessResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: ["string", "null"]
+
+    # ===== USER =====
+    User:
+      type: object
+      required: [id, email, username, createdAt]
+      properties:
+        id:
+          type: string
+        clerkId:
+          type: ["string", "null"]
+        email:
+          type: string
+        username:
+          type: string
+        usernameSet:
+          type: boolean
+          description: Whether the user has explicitly chosen a username (false = temp auto-generated)
+        fullName:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+        bio:
+          type: ["string", "null"]
+        location:
+          type: ["string", "null"]
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+        followerCount:
+          type: integer
+        listingCount:
+          type: integer
+        soldCount:
+          type: integer
+        isVerified:
+          type: boolean
+        usernameChangedAt:
+          type: ["string", "null"]
+          format: date-time
+          description: When the user last changed their username (for 30-day cooldown)
+        createdAt:
+          type: string
+          format: date-time
+
+    SetUsernameInput:
+      type: object
+      required: [username]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 30
+          pattern: "^[a-zA-Z0-9_]+$"
+
+    UserUpdate:
+      type: object
+      properties:
+        fullName:
+          type: string
+        bio:
+          type: string
+        location:
+          type: string
+        avatarUrl:
+          type: string
+        username:
+          type: string
+
+    UserSync:
+      type: object
+      required: [clerkId, email]
+      properties:
+        clerkId:
+          type: string
+        email:
+          type: string
+        username:
+          type: string
+        fullName:
+          type: ["string", "null"]
+        avatarUrl:
+          type: ["string", "null"]
+
+    # ===== CATEGORY =====
+    Subcategory:
+      type: object
+      required: [id, name, slug, categoryId]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        categoryId:
+          type: string
+
+    Category:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        slug:
+          type: string
+        icon:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        listingCount:
+          type: ["integer", "null"]
+        subcategories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Subcategory"
+
+    # ===== LISTING =====
+    ListingImage:
+      type: object
+      required: [id, url, order]
+      properties:
+        id:
+          type: string
+        url:
+          type: string
+        thumbnail:
+          type: ["string", "null"]
+        alt:
+          type: ["string", "null"]
+        order:
+          type: integer
+
+    Listing:
+      type: object
+      required: [id, title, price, condition, status, listingType, createdAt, userId]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        originalPrice:
+          type: ["number", "null"]
+        currency:
+          type: string
+        condition:
+          type: string
+          enum: [NEW_WITH_TAG, NEW_WITHOUT_TAG, VERY_GOOD, GOOD, ACCEPTABLE]
+        listingType:
+          type: string
+          enum: [DIRECT, AUCTION, NEGOTIABLE]
+        brand:
+          type: ["string", "null"]
+        size:
+          type: ["string", "null"]
+        color:
+          type: ["string", "null"]
+        shippingModes:
+          type: array
+          items:
+            type: string
+            enum: [loloit_shipping, local_pickup, own_courier]
+        bundleDiscountPercent:
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 50
+        status:
+          type: string
+          enum: [ACTIVE, PENDING, SOLD, HIDDEN, ARCHIVED]
+        isSold:
+          type: boolean
+        viewCount:
+          type: integer
+        favoriteCount:
+          type: integer
+        isFavorited:
+          type: ["boolean", "null"]
+        isOwner:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        userId:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+        categoryId:
+          type: string
+        category:
+          $ref: "#/components/schemas/Category"
+        subcategoryId:
+          type: ["string", "null"]
+        subcategory:
+          oneOf:
+            - $ref: "#/components/schemas/Subcategory"
+            - type: "null"
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ListingImage"
+        auction:
+          oneOf:
+            - $ref: "#/components/schemas/Auction"
+            - type: "null"
+
+    ListingInput:
+      type: object
+      required: [title, description, price, condition, categoryId]
+      properties:
+        title:
+          type: string
+          minLength: 3
+        description:
+          type: string
+          minLength: 10
+        price:
+          type: number
+          minimum: 0
+        originalPrice:
+          type: ["number", "null"]
+        condition:
+          type: string
+          enum: [NEW_WITH_TAG, NEW_WITHOUT_TAG, VERY_GOOD, GOOD, ACCEPTABLE]
+        listingType:
+          type: string
+          enum: [DIRECT, AUCTION, NEGOTIABLE]
+        brand:
+          type: string
+        size:
+          type: string
+        color:
+          type: string
+        shippingModes:
+          type: array
+          items:
+            type: string
+            enum: [loloit_shipping, local_pickup, own_courier]
+        bundleDiscountPercent:
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 50
+        categoryId:
+          type: string
+        subcategoryId:
+          type: ["string", "null"]
+        images:
+          type: array
+          items:
+            type: string
+        auctionStartingPrice:
+          type: number
+        auctionMinBidIncrement:
+          type: number
+        auctionEndsAt:
+          type: string
+          format: date-time
+
+    ListingPatch:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        condition:
+          type: string
+          enum: [NEW_WITH_TAG, NEW_WITHOUT_TAG, VERY_GOOD, GOOD, ACCEPTABLE]
+        brand:
+          type: string
+        size:
+          type: string
+        color:
+          type: string
+        shippingModes:
+          type: array
+          items:
+            type: string
+            enum: [loloit_shipping, local_pickup, own_courier]
+        bundleDiscountPercent:
+          type: ["integer", "null"]
+          minimum: 1
+          maximum: 50
+        status:
+          type: string
+          enum: [ACTIVE, HIDDEN, ARCHIVED]
+        categoryId:
+          type: string
+        subcategoryId:
+          type: ["string", "null"]
+        images:
+          type: array
+          items:
+            type: string
+
+    ListingPage:
+      type: object
+      required: [items, total, page, limit, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Listing"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        hasMore:
+          type: boolean
+
+    # ===== AUCTION =====
+    Auction:
+      type: object
+      required: [id, listingId, startingPrice, currentPrice, minBidIncrement, bidCount, status, endsAt, createdAt]
+      properties:
+        id:
+          type: string
+        listingId:
+          type: string
+        startingPrice:
+          type: number
+        currentPrice:
+          type: number
+        minBidIncrement:
+          type: number
+        bidCount:
+          type: integer
+        status:
+          type: string
+          enum: [ACTIVE, ENDED, CANCELLED, NO_WINNER]
+        autoExtend:
+          type: boolean
+        winnerId:
+          type: ["string", "null"]
+        winner:
+          oneOf:
+            - $ref: "#/components/schemas/User"
+            - type: "null"
+        endsAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    AuctionPage:
+      type: object
+      required: [items, total, page, limit]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Auction"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    Bid:
+      type: object
+      required: [id, auctionId, userId, amount, createdAt]
+      properties:
+        id:
+          type: string
+        auctionId:
+          type: string
+        userId:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+        amount:
+          type: number
+        listingId:
+          type: ["string", "null"]
+        listing:
+          oneOf:
+            - $ref: "#/components/schemas/Listing"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+
+    BidInput:
+      type: object
+      required: [amount]
+      properties:
+        amount:
+          type: number
+          minimum: 0
+
+    # ===== OFFER =====
+    Offer:
+      type: object
+      required: [id, listingId, buyerId, sellerId, amount, status, round, expiresAt, createdAt]
+      properties:
+        id:
+          type: string
+        listingId:
+          type: string
+        listing:
+          $ref: "#/components/schemas/Listing"
+        buyerId:
+          type: string
+        buyer:
+          $ref: "#/components/schemas/User"
+        sellerId:
+          type: string
+        seller:
+          $ref: "#/components/schemas/User"
+        amount:
+          type: number
+        message:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [PENDING, ACCEPTED, REJECTED, COUNTERED, EXPIRED, WITHDRAWN]
+        round:
+          type: integer
+        parentOfferId:
+          type: ["string", "null"]
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    OfferInput:
+      type: object
+      required: [listingId, amount]
+      properties:
+        listingId:
+          type: string
+        amount:
+          type: number
+          minimum: 0
+        message:
+          type: string
+
+    OfferResponse:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [accept, reject, counter]
+        counterAmount:
+          type: number
+        message:
+          type: string
+
+    # ===== BEAUTY =====
+    BeautyServiceOffering:
+      type: object
+      required: [id, providerId, serviceType, name, price, durationMinutes, isAvailable, createdAt]
+      properties:
+        id:
+          type: string
+        providerId:
+          type: string
+        serviceType:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        price:
+          type: number
+        durationMinutes:
+          type: integer
+        isAvailable:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    BeautyServiceOfferingInput:
+      type: object
+      required: [serviceType, name, price]
+      properties:
+        serviceType:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+          minimum: 0
+        durationMinutes:
+          type: integer
+          minimum: 5
+        isAvailable:
+          type: boolean
+
+    BeautyPortfolioItem:
+      type: object
+      required: [id, providerId, imageUrl, sortOrder, createdAt]
+      properties:
+        id:
+          type: string
+        providerId:
+          type: string
+        imageUrl:
+          type: string
+        serviceType:
+          type: ["string", "null"]
+        title:
+          type: ["string", "null"]
+        sortOrder:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    BeautyPortfolioItemInput:
+      type: object
+      required: [imageUrl]
+      properties:
+        imageUrl:
+          type: string
+        serviceType:
+          type: string
+        title:
+          type: string
+        sortOrder:
+          type: integer
+
+    BeautyTimeSlot:
+      type: object
+      required: [id, providerId, startTime, endTime, isAvailable, createdAt]
+      properties:
+        id:
+          type: string
+        providerId:
+          type: string
+        dayOfWeek:
+          type: ["integer", "null"]
+        date:
+          type: ["string", "null"]
+        startTime:
+          type: string
+        endTime:
+          type: string
+        isAvailable:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    BeautyTimeSlotInput:
+      type: object
+      required: [dayOfWeek, startTime, endTime]
+      properties:
+        dayOfWeek:
+          type: integer
+          minimum: 0
+          maximum: 6
+        startTime:
+          type: string
+        endTime:
+          type: string
+
+    BeautyProvider:
+      type: object
+      required: [id, userId, displayName, region, rating, totalReviews, completedBookings, isVerified, isActive, createdAt]
+      properties:
+        id:
+          type: string
+        userId:
+          type: string
+        displayName:
+          type: string
+        bio:
+          type: ["string", "null"]
+        profileImageUrl:
+          type: ["string", "null"]
+        region:
+          type: string
+        county:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        instagramHandle:
+          type: ["string", "null"]
+        websiteUrl:
+          type: ["string", "null"]
+        rating:
+          type: number
+        totalReviews:
+          type: integer
+        completedBookings:
+          type: integer
+        isVerified:
+          type: boolean
+        isActive:
+          type: boolean
+        templateId:
+          type: integer
+          minimum: 1
+          maximum: 10
+        fontFamily:
+          type: string
+        slotIntervalMinutes:
+          type: integer
+          enum: [15, 30, 60]
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/BeautyServiceOffering"
+        portfolio:
+          type: array
+          items:
+            $ref: "#/components/schemas/BeautyPortfolioItem"
+        createdAt:
+          type: string
+          format: date-time
+
+    BeautyProviderInput:
+      type: object
+      required: [displayName, region]
+      properties:
+        displayName:
+          type: string
+        bio:
+          type: string
+        profileImageUrl:
+          type: string
+        region:
+          type: string
+        county:
+          type: string
+        address:
+          type: string
+        phone:
+          type: string
+        instagramHandle:
+          type: string
+        websiteUrl:
+          type: string
+        isActive:
+          type: boolean
+        templateId:
+          type: integer
+          minimum: 1
+          maximum: 10
+        fontFamily:
+          type: string
+        slotIntervalMinutes:
+          type: integer
+          enum: [15, 30, 60]
+
+    BeautyProviderPage:
+      type: object
+      required: [items, total, page, limit]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BeautyProvider"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    BeautyBooking:
+      type: object
+      required: [id, providerId, customerId, serviceOfferingId, bookingDate, bookingTime, durationMinutes, status, totalPrice, createdAt]
+      properties:
+        id:
+          type: string
+        providerId:
+          type: string
+        provider:
+          oneOf:
+            - $ref: "#/components/schemas/BeautyProvider"
+            - type: "null"
+        customerId:
+          type: string
+        customer:
+          oneOf:
+            - $ref: "#/components/schemas/User"
+            - type: "null"
+        serviceOfferingId:
+          type: string
+        serviceOffering:
+          oneOf:
+            - $ref: "#/components/schemas/BeautyServiceOffering"
+            - type: "null"
+        bookingDate:
+          type: string
+        bookingTime:
+          type: string
+        durationMinutes:
+          type: integer
+        status:
+          type: string
+          enum: [PENDING, CONFIRMED, REJECTED, CANCELLED, COMPLETED, NO_SHOW]
+        customerNotes:
+          type: ["string", "null"]
+        providerNotes:
+          type: ["string", "null"]
+        totalPrice:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        confirmedAt:
+          type: ["string", "null"]
+          format: date-time
+        cancelledAt:
+          type: ["string", "null"]
+          format: date-time
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+
+    BeautyBookingInput:
+      type: object
+      required: [providerId, serviceOfferingId, bookingDate, bookingTime]
+      properties:
+        providerId:
+          type: string
+        serviceOfferingId:
+          type: string
+        bookingDate:
+          type: string
+        bookingTime:
+          type: string
+        customerNotes:
+          type: string
+
+    BeautyBookingRespondInput:
+      type: object
+      required: [action]
+      properties:
+        action:
+          type: string
+          enum: [confirm, reject]
+        providerNotes:
+          type: string
+
+    BeautyReview:
+      type: object
+      required: [id, providerId, customerId, bookingId, rating, createdAt]
+      properties:
+        id:
+          type: string
+        providerId:
+          type: string
+        customerId:
+          type: string
+        customer:
+          oneOf:
+            - $ref: "#/components/schemas/User"
+            - type: "null"
+        bookingId:
+          type: string
+        rating:
+          type: integer
+        reviewText:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    BeautyReviewInput:
+      type: object
+      required: [rating]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        reviewText:
+          type: string
+
+    # ===== FAVORITES =====
+    FavoriteStatus:
+      type: object
+      required: [isFavorited, listingId]
+      properties:
+        isFavorited:
+          type: boolean
+        listingId:
+          type: string
+
+    # ===== CONVERSATIONS =====
+    Message:
+      type: object
+      required: [id, content, contentType, createdAt, senderId]
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+        contentType:
+          type: string
+          enum: [text, image, offer]
+        offerAmount:
+          type: ["number", "null"]
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        senderId:
+          type: string
+        sender:
+          $ref: "#/components/schemas/User"
+
+    Conversation:
+      type: object
+      required: [id, createdAt]
+      properties:
+        id:
+          type: string
+        listingId:
+          type: ["string", "null"]
+        listing:
+          oneOf:
+            - $ref: "#/components/schemas/Listing"
+            - type: "null"
+        buyerId:
+          type: string
+        buyer:
+          $ref: "#/components/schemas/User"
+        sellerId:
+          type: string
+        seller:
+          $ref: "#/components/schemas/User"
+        lastMessageAt:
+          type: ["string", "null"]
+          format: date-time
+        unreadCount:
+          type: ["integer", "null"]
+        lastMessage:
+          oneOf:
+            - $ref: "#/components/schemas/Message"
+            - type: "null"
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/Message"
+        createdAt:
+          type: string
+          format: date-time
+
+    ConversationInput:
+      type: object
+      required: [listingId, message]
+      properties:
+        listingId:
+          type: string
+        message:
+          type: string
+
+    MessageInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+        contentType:
+          type: string
+          enum: [text, image, offer]
+        offerAmount:
+          type: ["number", "null"]
+
+    # ===== TRANSACTIONS =====
+    Transaction:
+      type: object
+      required: [id, amount, listingPrice, totalAmount, currency, status, createdAt]
+      properties:
+        id:
+          type: string
+        amount:
+          type: number
+        listingPrice:
+          type: number
+        ilolitFee:
+          type: number
+        shippingFee:
+          type: ["number", "null"]
+        totalAmount:
+          type: number
+        currency:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, PAYMENT_PENDING, PAID_PENDING_CONFIRMATION, AWAITING_SHIPMENT, SHIPPED, DELIVERED, CONFIRMED, COMPLETED, DISPUTED, REFUNDED, CANCELLED]
+        paymentMethod:
+          type: ["string", "null"]
+        isIlolitActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+        paidAt:
+          type: ["string", "null"]
+          format: date-time
+          description: Timestamp when Stripe payment was confirmed
+        listingId:
+          type: string
+        listing:
+          $ref: "#/components/schemas/Listing"
+        buyerId:
+          type: string
+        buyer:
+          $ref: "#/components/schemas/User"
+        sellerId:
+          type: string
+        seller:
+          $ref: "#/components/schemas/User"
+        ilolitClaim:
+          oneOf:
+            - $ref: "#/components/schemas/IlolitClaim"
+            - type: "null"
+
+    TransactionInput:
+      type: object
+      required: [listingId, shippingAddress]
+      properties:
+        listingId:
+          type: string
+        isIlolitActive:
+          type: boolean
+        paymentMethod:
+          type: string
+          enum: [card, paypal, simplepay, cash_on_delivery]
+        shippingAddress:
+          type: string
+        shippingMethod:
+          type: string
+
+    SellerPayoutSummary:
+      type: object
+      required: [pendingEscrow, confirmedPayout, totalEarnings, currency]
+      properties:
+        pendingEscrow:
+          type: number
+          description: Total listing price held in escrow (PAID_PENDING_CONFIRMATION)
+        confirmedPayout:
+          type: number
+          description: Total listing price where payout was triggered (COMPLETED)
+        totalEarnings:
+          type: number
+          description: All-time completed earnings
+        currency:
+          type: string
+
+    DisputeInput:
+      type: object
+      properties:
+        reason:
+          type: string
+        description:
+          type: string
+
+    TransactionStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [AWAITING_SHIPMENT, SHIPPED, DELIVERED, CONFIRMED, CANCELLED]
+        trackingNumber:
+          type: string
+
+    TransactionPage:
+      type: object
+      required: [items, total, page, limit, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+        hasMore:
+          type: boolean
+
+    InitiatePaymentResult:
+      type: object
+      required: [amount, currency]
+      properties:
+        clientSecret:
+          type: string
+          description: Present only for channel=web (Stripe Elements)
+        publishableKey:
+          type: string
+          description: Present only for channel=web
+        checkoutUrl:
+          type: string
+          description: Present only for channel=mobile (Stripe hosted checkout)
+        amount:
+          type: number
+        currency:
+          type: string
+
+    PaymentIntentResult:
+      type: object
+      required: [clientSecret, publishableKey, amount, currency]
+      properties:
+        clientSecret:
+          type: string
+        publishableKey:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+
+    CheckoutSessionResult:
+      type: object
+      required: [url]
+      properties:
+        url:
+          type: string
+
+    # ===== ILOLIT =====
+    IlolitClaim:
+      type: object
+      required: [id, reason, description, status, createdAt]
+      properties:
+        id:
+          type: string
+        reason:
+          type: string
+          enum: [nem_erkezett_meg, nem_egyezik, serult, hamis]
+        description:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, INVESTIGATING, APPROVED, REJECTED]
+        evidenceImages:
+          type: array
+          items:
+            type: string
+        resolution:
+          type: ["string", "null"]
+        resolvedAt:
+          type: ["string", "null"]
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+
+    IlolitClaimInput:
+      type: object
+      required: [reason, description]
+      properties:
+        reason:
+          type: string
+          enum: [nem_erkezett_meg, nem_egyezik, serult, hamis]
+        description:
+          type: string
+        evidenceImages:
+          type: array
+          items:
+            type: string
+
+    # ===== REVIEWS =====
+    Review:
+      type: object
+      required: [id, rating, createdAt]
+      properties:
+        id:
+          type: string
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: ["string", "null"]
+        transactionId:
+          type: string
+        authorId:
+          type: string
+        author:
+          $ref: "#/components/schemas/User"
+        targetId:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ReviewInput:
+      type: object
+      required: [rating, transactionId, targetId]
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 5
+        comment:
+          type: string
+        transactionId:
+          type: string
+        targetId:
+          type: string
+
+    # ===== NOTIFICATIONS =====
+    Notification:
+      type: object
+      required: [id, type, title, message, isRead, createdAt]
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [message, favorite, purchase, review, offer, ilolit, system]
+        title:
+          type: string
+        message:
+          type: string
+        link:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+
+    NotificationPage:
+      type: object
+      required: [items, total, unreadCount]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+        total:
+          type: integer
+        unreadCount:
+          type: integer
+
+    # ===== STATS =====
+    DashboardStats:
+      type: object
+      required: [activeListings, totalSales, totalPurchases, totalEarnings, pendingTransactions, unreadMessages, unreadNotifications]
+      properties:
+        activeListings:
+          type: integer
+        totalSales:
+          type: integer
+        totalPurchases:
+          type: integer
+        totalEarnings:
+          type: number
+        pendingTransactions:
+          type: integer
+        unreadMessages:
+          type: integer
+        unreadNotifications:
+          type: integer
+        recentSales:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+
+    MarketplaceStats:
+      type: object
+      required: [totalListings, totalUsers, totalSales]
+      properties:
+        totalListings:
+          type: integer
+        totalUsers:
+          type: integer
+        totalSales:
+          type: integer
+        categoryCounts:
+          type: array
+          items:
+            type: object
+            required: [name, count]
+            properties:
+              name:
+                type: string
+              count:
+                type: integer
+
+    # ===== UPLOAD =====
+    UploadRequest:
+      type: object
+      required: [filename, contentType]
+      properties:
+        filename:
+          type: string
+        contentType:
+          type: string
+        folder:
+          type: string
+          enum: [listings, beauty]
+          description: Storage folder/prefix within the bucket. Defaults to "listings".
+
+    UploadResponse:
+      type: object
+      required: [url, uploadUrl]
+      properties:
+        url:
+          type: string
+        uploadUrl:
+          type: string

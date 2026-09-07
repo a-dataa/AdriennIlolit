@@ -1,0 +1,1207 @@
+🏢 MULTI-TENANT IDŐPONTFOGLALÓ RENDSZER CLOUDFLARE-EN
+Igen, 100% megvalósítható! Sőt, Cloudflare az ideális ehhez. Magyarázom a teljes megoldást:
+
+1. 🎯 ARCHITEKTÚRA – MULTI-TENANT MODELL
+bash
+┌─────────────────────────────────────────────────────────┐
+│           BEAUTY LOLIT PLATFORM (Szülő oldal)           │
+│         https://beautylolit.hu                           │
+├─────────────────────────────────────────────────────────┤
+│                                                           │
+│  Bejelentkezés • Szepészakik keresése • Marketplace     │
+│                                                           │
+└─────────────────────────────────────────────────────────┘
+                         ↓
+         ┌────────────────┬────────────────┐
+         ↓                ↓                ↓
+    ┌─────────────┐  ┌──────────────┐  ┌──────────────┐
+    │ Admin 1     │  │ Admin 2      │  │ Admin 3      │
+    │ Tamas       │  │ Dorina       │  │ Petra        │
+    │             │  │              │  │              │
+    │ SAJÁT DOMAIN│  │ SAJÁT DOMAIN │  │ SAJÁT DOMAIN │
+    │ tamas.hu    │  │ dorina.hu    │  │ petra.hu     │
+    │             │  │              │  │              │
+    │ vagy:       │  │ vagy:        │  │ vagy:        │
+    │ beautylolit.│  │ beautylolit. │  │ beautylolit. │
+    │ hu/admin/   │  │ hu/admin/    │  │ hu/admin/    │
+    │ tamas       │  │ dorina       │  │ petra        │
+    └─────────────┘  └──────────────┘  └──────────────┘
+         ↓                ↓                ↓
+    ┌─────────────────────────────────────────────┐
+    │    Cloudflare D1 - Közös Adatbázis          │
+    │  (Összes admin adat egy helyen)             │
+    └─────────────────────────────────────────────┘
+2. 📊 ADATBÁZIS SÉMA – MULTI-TENANT
+sql
+-- 1. ADMINOK / SZÉPSÉGSZAKIK (Tenantek)
+CREATE TABLE beauty_admins (
+  id TEXT PRIMARY KEY,
+  user_id TEXT UNIQUE NOT NULL,
+  
+  -- Profil adatok
+  display_name TEXT NOT NULL,
+  bio TEXT,
+  profile_image TEXT,
+  
+  -- Hely
+  region TEXT NOT NULL,
+  county TEXT,
+  address TEXT,
+  
+  -- Értékek
+  rating REAL DEFAULT 0.0,
+  total_reviews INTEGER DEFAULT 0,
+  
+  -- Közösségi média
+  instagram_handle TEXT,
+  facebook_url TEXT,
+  website_url TEXT,
+  phone TEXT,
+  
+  -- MULTI-TENANT: Saját domain vagy szub domain
+  custom_domain TEXT UNIQUE, -- pl: "tamas.hu"
+  subdomain TEXT UNIQUE,      -- pl: "tamas.beautylolit.hu"
+  
+  -- Branding
+  brand_color TEXT DEFAULT '#00B874',
+  logo_image TEXT,
+  
+  -- Státusz
+  is_verified BOOLEAN DEFAULT 0,
+  is_active BOOLEAN DEFAULT 1,
+  plan_type TEXT DEFAULT 'free', -- free, pro, premium
+  
+  -- Beállítások
+  timezone TEXT DEFAULT 'Europe/Budapest',
+  language TEXT DEFAULT 'hu',
+  currency TEXT DEFAULT 'HUF',
+  
+  -- Adminisztráció
+  subscription_status TEXT, -- active, expired, cancelled
+  subscription_end_date DATETIME,
+  
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. FOGLALÁSOK (Admin-specifikus)
+CREATE TABLE beauty_bookings (
+  id TEXT PRIMARY KEY,
+  admin_id TEXT NOT NULL,  -- ← KULCS! Melyik adminhoz tartozik
+  customer_id TEXT NOT NULL,
+  service_offering_id TEXT NOT NULL,
+  
+  booking_date DATE NOT NULL,
+  booking_time TIME NOT NULL,
+  duration_minutes INTEGER,
+  
+  status TEXT DEFAULT 'PENDING',
+  customer_notes TEXT,
+  admin_notes TEXT,
+  
+  total_price INTEGER,
+  payment_status TEXT DEFAULT 'UNPAID',
+  
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  confirmed_at DATETIME,
+  expires_at DATETIME,
+  
+  UNIQUE(admin_id, booking_date, booking_time),
+  FOREIGN KEY(admin_id) REFERENCES beauty_admins(id),
+  FOREIGN KEY(customer_id) REFERENCES users(id),
+  FOREIGN KEY(service_offering_id) REFERENCES beauty_service_offerings(id)
+);
+
+-- 3. SZOLGÁLTATÁSOK (Admin-specifikus)
+CREATE TABLE beauty_service_offerings (
+  id TEXT PRIMARY KEY,
+  admin_id TEXT NOT NULL,  -- ← Melyik adminhoz tartozik
+  
+  service_name TEXT NOT NULL,
+  description TEXT,
+  price INTEGER NOT NULL,
+  duration_minutes INTEGER DEFAULT 30,
+  
+  category TEXT, -- "nails", "hair", "makeup", stb.
+  
+  is_available BOOLEAN DEFAULT 1,
+  
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  
+  FOREIGN KEY(admin_id) REFERENCES beauty_admins(id)
+);
+
+-- 4. PORTFÓLIÓ (Admin-specifikus)
+CREATE TABLE beauty_portfolio (
+  id TEXT PRIMARY KEY,
+  admin_id TEXT NOT NULL,  -- ← Melyik adminhoz tartozik
+  
+  image_url TEXT NOT NULL,
+  service_category TEXT,
+  title TEXT,
+  description TEXT,
+  
+  sort_order INTEGER DEFAULT 0,
+  
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  
+  FOREIGN KEY(admin_id) REFERENCES beauty_admins(id)
+);
+
+-- 5. IDŐPONTOK / NYITVATARTÁS (Admin-specifikus)
+CREATE TABLE beauty_time_slots (
+  id TEXT PRIMARY KEY,
+  admin_id TEXT NOT NULL,  -- ← Melyik adminhoz tartozik
+  
+  day_of_week INTEGER, -- 1-7 (Hétfő-Vasárnap)
+  date DATE,
+  
+  start_time TIME NOT NULL,
+  end_time TIME NOT NULL,
+  
+  is_available BOOLEAN DEFAULT 1,
+  
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  
+  FOREIGN KEY(admin_id) REFERENCES beauty_admins(id)
+);
+
+-- 6. ÉRTÉKELÉSEK (Admin-specifikus)
+CREATE TABLE beauty_reviews (
+  id TEXT PRIMARY KEY,
+  admin_id TEXT NOT NULL,  -- ← Melyik adminhoz tartozik
+  customer_id TEXT NOT NULL,
+  booking_id TEXT NOT NULL,
+  
+  rating INTEGER CHECK(rating >= 1 AND rating <= 5),
+  review_text TEXT,
+  
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  
+  FOREIGN KEY(admin_id) REFERENCES beauty_admins(id),
+  FOREIGN KEY(customer_id) REFERENCES users(id),
+  FOREIGN KEY(booking_id) REFERENCES beauty_bookings(id)
+);
+
+-- 7. KEDVENC ADMINOK (Vevő típusú)
+CREATE TABLE beauty_favorites (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  admin_id TEXT NOT NULL,  -- ← Melyik adminhoz tartozik
+  
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  
+  UNIQUE(user_id, admin_id),
+  FOREIGN KEY(admin_id) REFERENCES beauty_admins(id)
+);
+
+-- 8. HIRDETÉSFIGYELŐ (Admin-specifikus)
+CREATE TABLE beauty_watch_alerts (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  admin_id TEXT NOT NULL,  -- ← Melyik adminhoz tartozik
+  
+  service_type TEXT,
+  max_price INTEGER,
+  
+  is_active BOOLEAN DEFAULT 1,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  
+  FOREIGN KEY(admin_id) REFERENCES beauty_admins(id)
+);
+
+-- INDEXEK (FONTOS!)
+CREATE INDEX idx_bookings_admin ON beauty_bookings(admin_id);
+CREATE INDEX idx_bookings_date ON beauty_bookings(admin_id, booking_date);
+CREATE INDEX idx_services_admin ON beauty_service_offerings(admin_id);
+CREATE INDEX idx_portfolio_admin ON beauty_portfolio(admin_id);
+CREATE INDEX idx_timeslots_admin ON beauty_time_slots(admin_id);
+CREATE INDEX idx_favorites_admin ON beauty_favorites(admin_id);
+CREATE INDEX idx_reviews_admin ON beauty_reviews(admin_id);
+3. 🌐 DOMAIN ROUTING – CLOUDFLARE WORKERS
+A. Saját domain vagy szubdomain?
+yaml
+OPCIÓ 1: Saját domain
+────────────────────
+Admin 1: tamas-szepites.hu
+Admin 2: dorina-beauty.hu
+Admin 3: petra-nails.hu
+↓ Egyenként kell regisztrálni
+
+
+OPCIÓ 2: Beautylolit szubdomainai (AJÁNLOTT)
+─────────────────────────────────────────────
+Admin 1: tamas.beautylolit.hu
+Admin 2: dorina.beautylolit.hu
+Admin 3: petra.beautylolit.hu
+↓ Automatikus, DNS-en egyszer beállítva
+
+
+OPCIÓ 3: Path-based (szintén OK)
+────────────────────────────────
+Admin 1: beautylolit.hu/admin/tamas
+Admin 2: beautylolit.hu/admin/dorina
+Admin 3: beautylolit.hu/admin/petra
+↓ Legegyszerűbb, de kevésbé "pro"
+AJÁNLÁS: Opció 2 (szubdomainok) – profi, egyszerű, skálázható
+
+B. Cloudflare DNS beállítás:
+yaml
+beautylolit.hu. MX, A, NS rekordok
+
+Új rekord:
+Type: CNAME
+Name: *.beautylolit.hu (wildcard!)
+Target: beautylolit.hu (vagy Workers route)
+
+→ Automatikusan kezel minden szudomaint (tamas., dorina., petra., stb.)
+C. Cloudflare Worker – Routing logika:
+typescript
+// src/index.ts
+import { Router } from 'itty-router'
+
+const router = Router()
+
+// ===== MULTI-TENANT ROUTING =====
+router.all('*', async (request, env) => {
+  const url = new URL(request.url)
+  const host = url.hostname // pl: "tamas.beautylolit.hu"
+
+  // 1. AdminID meghatározása az URL-ből
+  let adminId = null
+
+  if (host === 'beautylolit.hu' || host === 'www.beautylolit.hu') {
+    // Főoldal
+    return handleMainSite(request, env)
+  }
+
+  if (host.includes('.beautylolit.hu')) {
+    // Szubdomain routing
+    const subdomain = host.split('.')[0] // pl: "tamas"
+    adminId = await getAdminBySubdomain(env.DB, subdomain)
+  } else {
+    // Custom domain
+    adminId = await getAdminByCustomDomain(env.DB, host)
+  }
+
+  if (!adminId) {
+    return new Response('Admin nem található', { status: 404 })
+  }
+
+  // 2. Admin-specifikus route továbbítása
+  return handleAdminRequest(request, env, adminId)
+})
+
+// ===== ADMIN PROFIL OLDAL =====
+router.get('/api/admin/profile', async (request, env, adminId) => {
+  const db = env.DB
+  const profile = await db
+    .prepare(`SELECT * FROM beauty_admins WHERE id = ?`)
+    .bind(adminId)
+    .first()
+
+  const services = await db
+    .prepare(`SELECT * FROM beauty_service_offerings WHERE admin_id = ?`)
+    .bind(adminId)
+    .all()
+
+  const portfolio = await db
+    .prepare(`SELECT * FROM beauty_portfolio WHERE admin_id = ? ORDER BY sort_order`)
+    .bind(adminId)
+    .all()
+
+  return new Response(
+    JSON.stringify({
+      profile,
+      services: services.results,
+      portfolio: portfolio.results
+    })
+  )
+})
+
+// ===== ADMIN DASHBOARD (BEJELENTKEZÉS SZÜKSÉGES) =====
+router.get('/api/admin/dashboard', async (request, env, adminId) => {
+  const db = env.DB
+
+  // Adminot ellenőrizni!
+  const currentAdmin = await verifyAdminAuth(request, adminId)
+  if (!currentAdmin) {
+    return new Response('Nincs hozzáférés', { status: 403 })
+  }
+
+  const bookings = await db
+    .prepare(`
+      SELECT * FROM beauty_bookings 
+      WHERE admin_id = ? AND booking_date >= DATE('now')
+      ORDER BY booking_date
+    `)
+    .bind(adminId)
+    .all()
+
+  const stats = await db
+    .prepare(`
+      SELECT 
+        COUNT(*) as total_bookings,
+        SUM(CASE WHEN status = 'CONFIRMED' THEN 1 ELSE 0 END) as confirmed,
+        SUM(CASE WHEN status = 'PENDING' THEN 1 ELSE 0 END) as pending,
+        ROUND(AVG(rating), 2) as avg_rating
+      FROM beauty_bookings
+      WHERE admin_id = ?
+    `)
+    .bind(adminId)
+    .first()
+
+  return new Response(JSON.stringify({
+    bookings: bookings.results,
+    stats
+  }))
+})
+
+// ===== FOGLALÁS LÉTREHOZÁSA (Vendég) =====
+router.post('/api/bookings', async (request, env, adminId) => {
+  const db = env.DB
+  const {
+    service_offering_id,
+    booking_date,
+    booking_time,
+    customer_name,
+    customer_email,
+    customer_notes
+  } = await request.json()
+
+  // Ütközés ellenőrzése
+  const existing = await db
+    .prepare(`
+      SELECT * FROM beauty_bookings 
+      WHERE admin_id = ? 
+      AND booking_date = ? 
+      AND booking_time = ? 
+      AND status IN ('PENDING', 'CONFIRMED')
+    `)
+    .bind(adminId, booking_date, booking_time)
+    .all()
+
+  if (existing.results.length > 0) {
+    return new Response(
+      JSON.stringify({ error: 'Az időpont már foglalt!' }),
+      { status: 409 }
+    )
+  }
+
+  // Ár lekérése
+  const service = await db
+    .prepare(`SELECT * FROM beauty_service_offerings WHERE id = ? AND admin_id = ?`)
+    .bind(service_offering_id, adminId)
+    .first()
+
+  if (!service) {
+    return new Response(
+      JSON.stringify({ error: 'Szolgáltatás nem található' }),
+      { status: 404 }
+    )
+  }
+
+  // Foglalás létrehozása
+  const bookingId = crypto.randomUUID()
+  const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000)
+
+  await db
+    .prepare(`
+      INSERT INTO beauty_bookings 
+      (id, admin_id, customer_id, service_offering_id, booking_date, booking_time, 
+       duration_minutes, customer_notes, total_price, status, expires_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)
+    `)
+    .bind(
+      bookingId,
+      adminId,
+      customer_email, // vagy generált guest ID
+      service_offering_id,
+      booking_date,
+      booking_time,
+      service.duration_minutes,
+      customer_notes,
+      service.price,
+      expiresAt.toISOString()
+    )
+    .run()
+
+  // Email a vendégnek
+  await sendEmail(env, {
+    to: customer_email,
+    subject: `✅ Foglalásod megerősítésre vár`,
+    html: `Foglalásod: ${booking_date} ${booking_time}`
+  })
+
+  // Email az adminnak
+  await sendEmail(env, {
+    to: await getAdminEmail(db, adminId),
+    subject: `🔔 Új foglalás: ${customer_name}`,
+    html: `${customer_name} foglalt ${booking_date} ${booking_time}-kor`
+  })
+
+  return new Response(
+    JSON.stringify({ success: true, booking_id: bookingId }),
+    { status: 201 }
+  )
+})
+
+// ===== FOGLALÁS MEGERŐSÍTÉSE (Admin) =====
+router.post('/api/admin/bookings/:id/confirm', async (request, env, adminId) => {
+  const db = env.DB
+  const { id } = request.params
+
+  // Admin ellenőrzése
+  const currentAdmin = await verifyAdminAuth(request, adminId)
+  if (!currentAdmin) {
+    return new Response('Nincs hozzáférés', { status: 403 })
+  }
+
+  // Foglalás frissítése
+  await db
+    .prepare(`
+      UPDATE beauty_bookings 
+      SET status = 'CONFIRMED', confirmed_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND admin_id = ?
+    `)
+    .bind(id, adminId)
+    .run()
+
+  return new Response(JSON.stringify({ success: true }))
+})
+
+// ===== ELÉRHETŐ IDŐPONTOK (PUBLIKUS) =====
+router.get('/api/available-times', async (request, env, adminId) => {
+  const db = env.DB
+  const url = new URL(request.url)
+  const date = url.searchParams.get('date')
+
+  const slots = await db
+    .prepare(`
+      SELECT * FROM beauty_time_slots 
+      WHERE admin_id = ? 
+      AND date = ? 
+      AND is_available = 1
+    `)
+    .bind(adminId, date)
+    .all()
+
+  // Már foglalt időpontok eltávolítása
+  const booked = await db
+    .prepare(`
+      SELECT booking_time FROM beauty_bookings 
+      WHERE admin_id = ? 
+      AND booking_date = ? 
+      AND status IN ('PENDING', 'CONFIRMED')
+    `)
+    .bind(adminId, date)
+    .all()
+
+  const bookedTimes = new Set(booked.results.map(b => b.booking_time))
+  const available = slots.results.filter(s => !bookedTimes.has(s.start_time))
+
+  return new Response(JSON.stringify(available))
+})
+
+// ===== HELPER FUNKCÓK =====
+
+async function getAdminBySubdomain(db, subdomain) {
+  const admin = await db
+    .prepare(`SELECT id FROM beauty_admins WHERE subdomain = ?`)
+    .bind(subdomain)
+    .first()
+  return admin?.id || null
+}
+
+async function getAdminByCustomDomain(db, domain) {
+  const admin = await db
+    .prepare(`SELECT id FROM beauty_admins WHERE custom_domain = ?`)
+    .bind(domain)
+    .first()
+  return admin?.id || null
+}
+
+async function verifyAdminAuth(request, adminId) {
+  const token = request.headers.get('Authorization')?.replace('Bearer ', '')
+  if (!token) return null
+  
+  // JWT ellenőrzése
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1]))
+    return payload.adminId === adminId ? payload : null
+  } catch {
+    return null
+  }
+}
+
+async function getAdminEmail(db, adminId) {
+  const admin = await db
+    .prepare(`SELECT email FROM users WHERE id = (SELECT user_id FROM beauty_admins WHERE id = ?)`)
+    .bind(adminId)
+    .first()
+  return admin?.email
+}
+
+async function sendEmail(env, data) {
+  const mailgunKey = env.MAILGUN_API_KEY
+  const mailgunDomain = env.MAILGUN_DOMAIN
+
+  const formData = new FormData()
+  formData.append('from', `Beauty Lolit <noreply@${mailgunDomain}>`)
+  formData.append('to', data.to)
+  formData.append('subject', data.subject)
+  formData.append('html', data.html)
+
+  return fetch(`https://api.mailgun.net/v3/${mailgunDomain}/messages`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Basic ${btoa(`api:${mailgunKey}`)}`
+    },
+    body: formData
+  })
+}
+
+async function handleMainSite(request, env) {
+  // Főoldal logika
+  return new Response('Beauty Lolit - Főoldal')
+}
+
+async function handleAdminRequest(request, env, adminId) {
+  // Admin-specifikus request
+  return router.handle(request, env, adminId)
+}
+
+export default {
+  fetch: router.handle
+}
+4. 🎨 FRONTEND – ADMIN OLDAL (React/Next.js)
+Dashboard komponens:
+tsx
+// pages/admin/dashboard.tsx
+import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/router'
+
+export default function AdminDashboard() {
+  const router = useRouter()
+  const [adminId] = useState(router.query.adminId)
+  const [bookings, setBookings] = useState([])
+  const [stats, setStats] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadDashboard()
+  }, [adminId])
+
+  const loadDashboard = async () => {
+    setLoading(true)
+    try {
+      const token = localStorage.getItem('adminToken')
+      const response = await fetch('/api/admin/dashboard', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+      const data = await response.json()
+      setBookings(data.bookings)
+      setStats(data.stats)
+    } catch (error) {
+      console.error('Hiba:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const confirmBooking = async (bookingId) => {
+    try {
+      const token = localStorage.getItem('adminToken')
+      const response = await fetch(`/api/admin/bookings/${bookingId}/confirm`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      })
+
+      if (response.ok) {
+        alert('✅ Foglalás megerősítve!')
+        loadDashboard()
+      }
+    } catch (error) {
+      console.error('Hiba:', error)
+    }
+  }
+
+  return (
+    <div style={styles.container}>
+      <h1>💅 Dashboard</h1>
+
+      {/* Statisztika */}
+      {stats && (
+        <div style={styles.statsGrid}>
+          <div style={styles.statCard}>
+            <p>Összes foglalás</p>
+            <h2>{stats.total_bookings}</h2>
+          </div>
+          <div style={styles.statCard}>
+            <p>Megerősített</p>
+            <h2>{stats.confirmed}</h2>
+          </div>
+          <div style={styles.statCard}>
+            <p>Függőben</p>
+            <h2>{stats.pending}</h2>
+          </div>
+          <div style={styles.statCard}>
+            <p>Átlagos értékelés</p>
+            <h2>⭐ {stats.avg_rating}</h2>
+          </div>
+        </div>
+      )}
+
+      {/* Foglalások táblázata */}
+      <h2>📅 Közelgő foglalások</h2>
+      {loading ? (
+        <p>Töltés...</p>
+      ) : (
+        <table style={styles.table}>
+          <thead>
+            <tr>
+              <th>Vevő</th>
+              <th>Szolgáltatás</th>
+              <th>Dátum</th>
+              <th>Idő</th>
+              <th>Ár</th>
+              <th>Státusz</th>
+              <th>Műveletek</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bookings.map((booking) => (
+              <tr key={booking.id}>
+                <td>{booking.customer_id}</td>
+                <td>{booking.service_offering_id}</td>
+                <td>{booking.booking_date}</td>
+                <td>{booking.booking_time}</td>
+                <td>{booking.total_price} Ft</td>
+                <td>
+                  <span style={{
+                    padding: '4px 8px',
+                    borderRadius: '4px',
+                    backgroundColor: booking.status === 'CONFIRMED' ? '#d4edda' : '#fff3cd',
+                    color: booking.status === 'CONFIRMED' ? '#155724' : '#856404'
+                  }}>
+                    {booking.status === 'CONFIRMED' ? '✅ Megerősített' : '⏳ Függőben'}
+                  </span>
+                </td>
+                <td>
+                  {booking.status === 'PENDING' && (
+                    <button
+                      onClick={() => confirmBooking(booking.id)}
+                      style={styles.confirmButton}
+                    >
+                      Megerősítés
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {/* Beállítások */}
+      <h2>⚙️ Beállítások</h2>
+      <button onClick={() => router.push('/admin/settings')} style={styles.button}>
+        Profil szerkesztése
+      </button>
+      <button onClick={() => router.push('/admin/services')} style={styles.button}>
+        Szolgáltatások kezelése
+      </button>
+      <button onClick={() => router.push('/admin/portfolio')} style={styles.button}>
+        Portfolio feltöltés
+      </button>
+      <button onClick={() => router.push('/admin/timeslots')} style={styles.button}>
+        Nyitvatartás beállítása
+      </button>
+    </div>
+  )
+}
+
+const styles = {
+  container: {
+    padding: '20px',
+    maxWidth: '1200px',
+    margin: '0 auto'
+  },
+  statsGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4, 1fr)',
+    gap: '16px',
+    marginBottom: '32px'
+  },
+  statCard: {
+    backgroundColor: '#f9f9f9',
+    padding: '16px',
+    borderRadius: '8px',
+    textAlign: 'center'
+  },
+  table: {
+    width: '100%',
+    borderCollapse: 'collapse',
+    marginBottom: '32px'
+  },
+  button: {
+    padding: '10px 20px',
+    marginRight: '10px',
+    backgroundColor: '#00B874',
+    color: 'white',
+    border: 'none',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    fontSize: '14px'
+  },
+  confirmButton: {
+    padding: '6px 12px',
+    backgroundColor: '#00B874',
+    color: 'white',
+    border: 'none',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    fontSize: '12px'
+  }
+}
+5. 🌐 PUBLIKUS BOOKING OLDAL (Vendég nézet)
+tsx
+// pages/[admin-subdomain]/booking.tsx
+import React, { useState, useEffect } from 'react'
+import { useRouter } from 'next/router'
+import Calendar from 'react-calendar'
+
+export default function PublicBookingPage() {
+  const router = useRouter()
+  const [adminProfile, setAdminProfile] = useState(null)
+  const [services, setServices] = useState([])
+  const [selectedService, setSelectedService] = useState(null)
+  const [selectedDate, setSelectedDate] = useState(null)
+  const [availableTimes, setAvailableTimes] = useState([])
+  const [selectedTime, setSelectedTime] = useState(null)
+  const [customerData, setCustomerData] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    notes: ''
+  })
+  const [step, setStep] = useState(1)
+
+  useEffect(() => {
+    loadAdminProfile()
+  }, [])
+
+  const loadAdminProfile = async () => {
+    try {
+      const response = await fetch('/api/admin/profile')
+      const data = await response.json()
+      setAdminProfile(data.profile)
+      setServices(data.services)
+    } catch (error) {
+      console.error('Hiba:', error)
+    }
+  }
+
+  const loadAvailableTimes = async (date) => {
+    if (!date || !selectedService) return
+
+    try {
+      const dateStr = date.toISOString().split('T')[0]
+      const response = await fetch(`/api/available-times?date=${dateStr}`)
+      const times = await response.json()
+      setAvailableTimes(times)
+    } catch (error) {
+      console.error('Hiba:', error)
+    }
+  }
+
+  const handleBooking = async () => {
+    if (!selectedService || !selectedDate || !selectedTime || !customerData.email) {
+      alert('Kérlek válassz ki mindent!')
+      return
+    }
+
+    try {
+      const response = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          service_offering_id: selectedService.id,
+          booking_date: selectedDate.toISOString().split('T')[0],
+          booking_time: selectedTime,
+          customer_name: customerData.name,
+          customer_email: customerData.email,
+          customer_notes: customerData.notes
+        })
+      })
+
+      const data = await response.json()
+      if (data.success) {
+        alert('✅ Foglalásod sikeresen létrehozva! Megerősítésre vár.')
+        router.push(`/bookings/${data.booking_id}`)
+      }
+    } catch (error) {
+      console.error('Hiba:', error)
+      alert('Hiba a foglalás során!')
+    }
+  }
+
+  if (!adminProfile) return <div>Töltés...</div>
+
+  return (
+    <div style={styles.publicContainer}>
+      {/* Admin profilkép és adatok */}
+      <div style={styles.adminHeader}>
+        <img
+          src={adminProfile.profile_image}
+          alt={adminProfile.display_name}
+          style={styles.adminImage}
+        />
+        <h1>{adminProfile.display_name}</h1>
+        <p>⭐ {adminProfile.rating.toFixed(1)} ({adminProfile.total_reviews})</p>
+        <p>📍 {adminProfile.region}, {adminProfile.county}</p>
+        <p>{adminProfile.bio}</p>
+      </div>
+
+      {/* Booking form */}
+      <div style={styles.bookingForm}>
+        {step === 1 && (
+          <div>
+            <h2>1️⃣ Szolgáltatás kiválasztása</h2>
+            <div style={styles.serviceGrid}>
+              {services.map((service) => (
+                <button
+                  key={service.id}
+                  style={{
+                    ...styles.serviceButton,
+                    borderColor: selectedService?.id === service.id ? '#00B874' : '#ddd',
+                    backgroundColor: selectedService?.id === service.id ? '#f0fff8' : '#fff'
+                  }}
+                  onClick={() => setSelectedService(service)}
+                >
+                  <h3>{service.service_name}</h3>
+                  <p>{service.duration_minutes} perc</p>
+                  <p style={styles.price}>{service.price.toLocaleString()} Ft</p>
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => setStep(2)}
+              disabled={!selectedService}
+              style={styles.nextButton}
+            >
+              Tovább →
+            </button>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div>
+            <h2>2️⃣ Dátum és időpont</h2>
+            <Calendar
+              value={selectedDate}
+              onChange={(date) => {
+                setSelectedDate(date)
+                loadAvailableTimes(date)
+              }}
+              minDate={new Date()}
+            />
+
+            {selectedDate && (
+              <div style={styles.timesGrid}>
+                <h3>Elérhető időpontok: {selectedDate.toLocaleDateString('hu-HU')}</h3>
+                {availableTimes.length > 0 ? (
+                  availableTimes.map((time) => (
+                    <button
+                      key={time.id}
+                      style={{
+                        ...styles.timeButton,
+                        backgroundColor: selectedTime === time.start_time ? '#00B874' : '#f5f5f5'
+                      }}
+                      onClick={() => setSelectedTime(time.start_time)}
+                    >
+                      {time.start_time}
+                    </button>
+                  ))
+                ) : (
+                  <p>Nincs szabad időpont ezen a napon.</p>
+                )}
+              </div>
+            )}
+
+            <div style={styles.navigation}>
+              <button onClick={() => setStep(1)} style={styles.backButton}>
+                ← Vissza
+              </button>
+              <button
+                onClick={() => setStep(3)}
+                disabled={!selectedDate || !selectedTime}
+                style={styles.nextButton}
+              >
+                Tovább →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div>
+            <h2>3️⃣ Adataid</h2>
+            <input
+              type="text"
+              placeholder="Teljes neved"
+              value={customerData.name}
+              onChange={(e) => setCustomerData({...customerData, name: e.target.value})}
+              style={styles.input}
+            />
+            <input
+              type="email"
+              placeholder="Email címed"
+              value={customerData.email}
+              onChange={(e) => setCustomerData({...customerData, email: e.target.value})}
+              style={styles.input}
+            />
+            <input
+              type="tel"
+              placeholder="Telefonszámod"
+              value={customerData.phone}
+              onChange={(e) => setCustomerData({...customerData, phone: e.target.value})}
+              style={styles.input}
+            />
+            <textarea
+              placeholder="Megjegyzések (opcionális)"
+              value={customerData.notes}
+              onChange={(e) => setCustomerData({...customerData, notes: e.target.value})}
+              style={styles.textarea}
+            />
+
+            <div style={styles.navigation}>
+              <button onClick={() => setStep(2)} style={styles.backButton}>
+                ← Vissza
+              </button>
+              <button onClick={() => setStep(4)} style={styles.nextButton}>
+                Tovább →
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 4 && (
+          <div>
+            <h2>4️⃣ Összegzés</h2>
+            <div style={styles.summary}>
+              <p><strong>Szépségszaki:</strong> {adminProfile.display_name}</p>
+              <p><strong>Szolgáltatás:</strong> {selectedService?.service_name}</p>
+              <p><strong>Dátum:</strong> {selectedDate?.toLocaleDateString('hu-HU')}</p>
+              <p><strong>Idő:</strong> {selectedTime}</p>
+              <p><strong>Név:</strong> {customerData.name}</p>
+              <p><strong>Email:</strong> {customerData.email}</p>
+              <hr />
+              <p style={styles.totalPrice}>
+                <strong>Összesen: {selectedService?.price.toLocaleString()} Ft</strong>
+              </p>
+            </div>
+
+            <div style={styles.navigation}>
+              <button onClick={() => setStep(3)} style={styles.backButton}>
+                ← Vissza
+              </button>
+              <button onClick={handleBooking} style={styles.confirmButton}>
+                🎯 FOGLALÁS MEGERŐSÍTÉSE
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const styles = {
+  publicContainer: {
+    maxWidth: '800px',
+    margin: '0 auto',
+    padding: '20px'
+  },
+  adminHeader: {
+    textAlign: 'center',
+    marginBottom: '32px',
+    paddingBottom: '32px',
+    borderBottom: '1px solid #eee'
+  },
+  adminImage: {
+    width: '120px',
+    height: '120px',
+    borderRadius: '50%',
+    marginBottom: '16px',
+    objectFit: 'cover'
+  },
+  bookingForm: {
+    backgroundColor: '#f9f9f9',
+    padding: '32px',
+    borderRadius: '12px'
+  },
+  serviceGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+    gap: '12px',
+    marginBottom: '16px'
+  },
+  serviceButton: {
+    padding: '16px',
+    border: '2px solid #ddd',
+    borderRadius: '8px',
+    backgroundColor: '#fff',
+    cursor: 'pointer',
+    transition: 'all 0.2s'
+  },
+  price: {
+    color: '#00B874',
+    fontWeight: 'bold',
+    marginTop: '8px'
+  },
+  timesGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4, 1fr)',
+    gap: '8px',
+    marginBottom: '16px'
+  },
+  timeButton: {
+    padding: '8px',
+    border: '1px solid #ddd',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    fontSize: '12px'
+  },
+  input: {
+    width: '100%',
+    padding: '12px',
+    marginBottom: '12px',
+    border: '1px solid #ddd',
+    borderRadius: '4px',
+    fontSize: '14px',
+    boxSizing: 'border-box'
+  },
+  textarea: {
+    width: '100%',
+    padding: '12px',
+    marginBottom: '12px',
+    border: '1px solid #ddd',
+    borderRadius: '4px',
+    fontSize: '14px',
+    minHeight: '80px',
+    resize: 'vertical',
+    boxSizing: 'border-box'
+  },
+  summary: {
+    backgroundColor: '#fff',
+    padding: '16px',
+    borderRadius: '4px',
+    marginBottom: '16px'
+  },
+  totalPrice: {
+    fontSize: '18px',
+    color: '#00B874'
+  },
+  navigation: {
+    display: 'flex',
+    gap: '12px',
+    marginTop: '16px'
+  },
+  backButton: {
+    flex: 1,
+    padding: '12px',
+    backgroundColor: '#eee',
+    border: 'none',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    fontSize: '14px'
+  },
+  nextButton: {
+    flex: 1,
+    padding: '12px',
+    backgroundColor: '#00B874',
+    color: 'white',
+    border: 'none',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    fontSize: '14px',
+    fontWeight: 'bold'
+  },
+  confirmButton: {
+    flex: 1,
+    padding: '12px',
+    backgroundColor: '#00B874',
+    color: 'white',
+    border: 'none',
+    borderRadius: '4px',
+    cursor: 'pointer',
+    fontSize: '16px',
+    fontWeight: 'bold'
+  }
+}
+6. 💳 SZKALÁZHATÓSÁG – TÖBB EZER ADMIN KEZELÉSÉHEZ
+Performance optimalizáció:
+typescript
+// Cache stratégia (Cloudflare Durable Objects)
+export class AdminCache {
+  async getAdmin(adminId: string) {
+    const cached = await this.cache.get(`admin:${adminId}`)
+    if (cached) return cached
+
+    const admin = await this.db
+      .prepare(`SELECT * FROM beauty_admins WHERE id = ?`)
+      .bind(adminId)
+      .first()
+
+    await this.cache.put(`admin:${adminId}`, admin, { expirationTtl: 3600 })
+    return admin
+  }
+}
+Adatbázis particionálás:
+sql
+-- Ha nagyon sok booking van, particionálhatsz
+-- De Cloudflare D1 automatikusan optimalizál
+-- Amíg 10GB alatt vagy, nincs gond
+7. 📊 KÖLTSÉG BECSLÉS (1000 admin, napi 10K foglalás)
+Komponens	Ár
+Workers	$20-50
+D1	$25
+R2 (Fotók)	$10-50
+Mailgun	$30
+Custom domain (opcionalán)	$0-120
+TOTAL/hó	~$100-250
+Per admin/hó	$0.10-0.25
+8. 🚀 TELEPÍTÉS LÉPÉSENKÉNT
+bash
+# 1. Projekt inicializálása
+npm create cloudflare -- beauty-multi-tenant
+cd beauty-multi-tenant
+
+# 2. Dependenciák
+npm install itty-router uuid mailgun.js
+
+# 3. D1 adatbázis
+npx wrangler d1 create beauty-bookings
+npx wrangler d1 execute beauty-bookings --file=schema.sql
+
+# 4. Environment változók (.env.local)
+MAILGUN_API_KEY=key-xxxxx
+MAILGUN_DOMAIN=mg.beautylolit.hu
+SENDGRID_API_KEY=SG.xxxxx
+ADMIN_SECRET=super-secret-key
+
+# 5. Fejlesztői szerver
+npm run dev
+
+# 6. Deploy
+npm run deploy
+9. ✅ MULTI-TENANT ELŐNYEI
+✅ Ezerszeres skálázhatóság – Cloudflare Workers kezel
+✅ Admin izolálás – Minden adminnak saját adatbázis terület
+✅ Automatikus backup – Cloudflare gondoskodik róla
+✅ Szubdomain routing – tamas.beautylolit.hu automatikusan működik
+✅ Teljesítmény – Edge Computing közel a végfelhasználóhoz
+✅ Biztonsági – JWT authentikáció minden admin request-hez
+✅ Alacsony költség – Per-
+

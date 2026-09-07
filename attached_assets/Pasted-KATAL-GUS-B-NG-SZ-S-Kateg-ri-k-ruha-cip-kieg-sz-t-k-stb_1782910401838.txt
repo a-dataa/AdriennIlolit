@@ -1,0 +1,109 @@
+KATALÓGUS & BÖNGÉSZÉS
+   ✓ Kategóriák (ruha, cipő, kiegészítők, stb.)
+   ✓ Szűrés (méret, ár, állapot, márka, szín)
+   ✓ Keresés
+   ✓ "Követem" funkció (termékkategóriák követése)
+   ✓ Ajánlások (AI alapú)
+
+2. TERMÉK FELTÖLTÉS
+   ✓ Fotó feltöltés (max. 12 kép)
+   ✓ Termék leírása
+   ✓ Ár megadása
+   ✓ Méret, szín, márka
+   ✓ Állapot (teljesen új, alig használt, jó állapot, stb.)
+   ✓ Szállítási mód választása (Vinted shipping / személyesen)
+
+3. ELADÁS
+   ✓ Direkt vásárlás (fix ár)
+   ✓ Vinted Shipping (Vinted kezeli a szállítást)
+   ✓ Helyi átvétel
+   ✓ Bundle (több termék egy csomagban)
+   ✓ Árengedmény
+
+4. VÁSÁRLÁS
+   ✓ Kosár
+   ✓ Fizetés (kártya, PayPal, Apple Pay)
+   ✓ Szállítási cím megadása
+   ✓ Szállítási opciók kiválasztása
+
+5. KOMMUNIKÁCIÓ
+   ✓ Chat (vevő-eladó közötti üzenetek)
+   ✓ Értesítések (új üzenet, termék értesítés)
+   ✓ In-app messaging
+   ✓ Alku lehetőség (vevő: "ajánlatom van" → eladó: elfogad/visszaútesít)
+
+6. ALKUDOZÁS / OFFER
+   ✓ Vevő ajánlatot tesz (alacsonyabb áron)
+   ✓ Eladó: elfogadja / visszautasítja / ellenjavaslat
+   ✓ Max. 3 kör alkudozás (általában)
+   ✓ 48 órás válaszidő
+
+7. ÉRTÉKELÉS & BIZALOM
+   ✓ Vevő értékelése az eladóra
+   ✓ Eladó értékelése a vevőre
+   ✓ Csillag-rendszer (1-5)
+   ✓ Visszajelzés szöveg
+   ✓ "Lezárt tranzakció" - értékelés szükséges
+
+8. PROFIL & NÉZŐPONTOK
+   ✓ Felhasználó profil
+   ✓ "Követem" gomb (profilt követhetsz)
+   ✓ Eladási előzmények
+   ✓ Vásárlási előzmények
+   ✓ Szívecskézett termékek (Saved/Wishlist)
+   ✓ Értékelések
+
+9. SZÁLLÍTÁS
+   ✓ Vinted Shipping (integrált, nyomonkövethető)
+   ✓ Saját szállítás (személyesen, futárral)
+   ✓ Nyomkövetés (tranzakcióban)
+   ✓ Visszaküldés lehetőség (vita esetén)
+
+10. BIZTONSÁGI & VÉDELMI FUNKCIÓK
+    ✓ Vinted Payment Protection (fizetés védelme)
+    ✓ Seller Protection (eladó védelme)
+    ✓ Vita megoldás (Vinted ítélete)
+    ✓ Fekete lista (felhasználók blokkolása)
+    ✓ Report funkcio (visszaélésre)
+    ✓ ID-ellenőrzés (nagyobb vásárlások)
+
+11. KEDVEZMÉNYEK & PROMÓCIÓK
+    ✓ Bundle rabatt
+    ✓ Szezonális promóciók
+    ✓ Referral program
+    ✓ Vinted Fresh (új feltöltések)
+    ✓ Flash sales
+
+12. FELHASZNÁLÓ JELLEMZŐK
+    ✓ Taglista (követett eladók)
+    ✓ Kategória-követés
+    ✓ Keresések mentése
+    ✓ Push notifikáció
+    ✓ Email értesítések
+
+13. ELADÓ ESZKÖZÖK
+    ✓ Eladási statisztika
+    ✓ Eladási előzmények
+    ✓ Készlet menedzsment
+    ✓ Automatikus megújítás
+    ✓ Promóció-képességek
+
+14. FIZETÉS & PÉNZKEZELÉS
+    ✓ Pénz felvonása (bank számlára)
+    ✓ Vinted Credit (pénz app-ban)
+    ✓ Jutalék (Vinted szedésből)
+    ✓ Tranzakció-előzmények
+    ✓ Számla/Bizonylat
+
+15. SZOCIÁLIS FUNKCIÓK
+    ✓ "Hasonló termékek" (ajánlatok)
+    ✓ Közösségi profilok
+    ✓ Eladó "követői"
+    ✓ "Frissen feltöltött" feed
+
+16. MOBILALKALMAZÁS SPECIFIKUS
+    ✓ Kamera (gyors fotózás)
+    ✓ Barcode szkenner (termék azonosítása)
+    ✓ Push notifikáció
+    ✓ Offline böngészés
+    ✓ App-exclusiv ajánlatok

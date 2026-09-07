@@ -1,0 +1,1020 @@
+📋 TELJES RÉSZLETES PROMPT A REPLITHEZ
+⚠️ ALAPVETŐ SZABÁLYOK
+A MEGLÉVŐ PROJEKET HASZNÁLD! – Ne hozz létre új projektet, ne írj felül meglévő fájlokat, csak add hozzá az új funkciókat.
+SEHOL NE SZEREPELJEN A "REPLIT" SZÓ – sem a bejelentkezésnél, sem a footerben, sem a URL-ben, sem sehol máshol éles környezetben!
+A PROMPTOT HASZNÁLD ÚTMUTATÓKÉNT a Replit AI Assistant számára.
+1. 🎨 LETISZTULT SZÍNVILÁG ÉS DIZÁJN
+Színpaletta:
+Háttér: Tiszta fehér (#FFFFFF)
+Elsődleges szín: Visszafogott, professzionális zöld (#00B874) – Lolit zöld
+Másodlagos szín: Világos szürke (#F5F5F5) kártyákhoz, dobozokhoz
+Szöveg: Sötét szürke (#1A1A1A) a fő szöveghez, világos szürke (#8A8A8A) a másodlagos szöveghez
+Akcentus: Arany (#FFB800) a kiemelésekhez
+Hibák/Figyelmeztetések: Puha piros (#FF6B6B)
+Sikeres művelet: Zöld (#00B874)
+Dizájn elvek:
+Minimális, légies design – sok whitespace, vékony border-ek
+Any Design System (Material Design ihletésű, de nem másolva)
+Kevésbé AI-szerű – természetes, emberi megjelenés
+Kerekített sarkok: 12-16px a kártyáknál, 8px a gomboknál
+Árnyékok: Rendkívül finom, alig észrevehető box-shadow: 0 1px 3px rgba(0,0,0,0.05)
+Betűtípus: Inter vagy System font (nem AI-generált kinézetű)
+2. 📁 KATEGÓRIA STRUKTÚRA (TELJES – ABC SORRENDBEN)
+Fő kategória: Az Otthonodba
+Alkategória: Asztali díszek
+
+Nincs további alkategória
+Alkategória: Bútorok
+
+Asztalok
+Fotelek
+Kanapék
+Komódok
+Polcok
+Székek
+Alkategória: Dekoráció
+
+Díszpárnák
+Gyertyák
+Képek és keretek
+Vázák
+Alkategória: Edények
+
+Fazekak
+Poharak
+Serpenyők
+Tányérok
+Tálak
+Alkategória: Fürdőszoba felszerelés
+
+Fürdőszoba szőnyegek
+Törölközők
+Alkategória: Konyhai eszközök
+
+Konyhai gépek
+Konyhai kiegészítők
+Alkategória: Lámpák és világítás
+
+Asztali lámpák
+Csillárok
+Falikarok
+Mennyezeti lámpák
+Alkategória: Szőnyegek
+
+Nincs további alkategória
+Alkategória: Textíliák
+
+Ágyneműk
+Függönyök
+Plédek
+Törölközők
+Fő kategória: Elektronikai Cikkek
+Alkategória: Fejhallgatók és fülhallgatók
+
+Bluetooth fülhallgatók
+Vezetékes fejhallgatók
+Vezeték nélküli fejhallgatók
+Alkategória: Fényképezőgépek
+
+DSLR fényképezőgépek
+Kompakt fényképezőgépek
+Objektívek
+Tükör nélküli fényképezőgépek
+Alkategória: Hangszórók
+
+Bluetooth hangszórók
+Okoshangszórók
+Számítógépes hangszórók
+Alkategória: Játékkonzolok
+
+Játékok
+Konzolok
+Tartozékok
+Alkategória: Kábelek és töltők
+
+Adatkábelek
+Töltőfejek
+Töltőállomások
+Alkategória: Laptopok
+
+Nincs további alkategória
+Alkategória: Okosórák
+
+Nincs további alkategória
+Alkategória: Okostelefonok
+
+Apple iPhone
+Google Pixel
+Huawei
+OnePlus
+Samsung Galaxy
+Xiaomi
+Egyéb
+Alkategória: Számítógép alkatrészek
+
+Alaplapok
+Házak
+Processzorok
+RAM memóriák
+Tápegységek
+Videókártyák
+Alkategória: Számítógépes kiegészítők
+
+Billentyűzetek
+Egerek
+Monitorok
+Webkamerák
+Alkategória: Tabletek
+
+Apple iPad
+Samsung Tab
+Egyéb
+Alkategória: Telefontokok
+
+Nincs további alkategória
+Alkategória: TV-k és monitorok
+
+Nincs további alkategória
+Alkategória: Videójátékok
+
+Játékok
+Konzolok
+Fő kategória: Férfi
+Alkategória: Cipők
+
+Alkalmibőrcipők
+Bakancsok
+Papucsok
+Sportcipők
+Szandálok
+Szabadidőcipők
+Alkategória: Dzsekik és kabátok
+
+Dzsekik
+Kabátok
+Mellények
+Szövetkabátok
+Téli kabátok
+Alkategória: Farmerek
+
+Nincs további alkategória
+Alkategória: Felsők
+
+Hosszú ujjú felsők
+Ingek
+Pólók
+Pulóverek
+Alkategória: Ingék
+
+Hosszú ujjú ingek
+Rövid ujjú ingek
+Alkategória: Kiegészítők
+
+Kalapok
+Keszeik
+Nyakkendők
+Övek
+Pénztárcák
+Sapkák
+Sálak
+Táskák
+Alkategória: Nadrágok
+
+Chino nadrágok
+Farmernadrágok
+Rövidnadrágok
+Sportnadrágok
+Alkategória: Pólók
+
+Nincs további alkategória
+Alkategória: Pulóverek
+
+Nincs további alkategória
+Alkategória: Rövidnadrágok
+
+Nincs további alkategória
+Alkategória: Sapkák és kalapok
+
+Nincs további alkategória
+Alkategória: Sportruházat
+
+Nincs további alkategória
+Alkategória: Öltönyök és zakók
+
+Nincs további alkategória
+Fő kategória: Gyerek
+Alkategória: Babaholmik
+
+Babakocsik
+Etetőszékek
+Hordozók
+Játszószőnyegek
+Alkategória: Bébi méret (56-80)
+
+Bodyk
+Nadrágok
+Rugik
+Alkategória: Gyerekcipők
+
+Nincs további alkategória
+Alkategória: Gyerekjátékok
+
+Építőjátékok
+Plüssállatok
+Tanulójátékok
+Alkategória: Gyerekruhák (86-164)
+
+Fiúk (86-164)
+Lányok (86-164)
+Uniszex
+Alkategória: Iskolatáskák
+
+Nincs további alkategória
+Alkategória: Játékok
+
+Babák
+Felfújhatók
+Kirakók
+Alkategória: Kiegészítők
+
+Nincs további alkategória
+Alkategória: Könyvek
+
+Nincs további alkategória
+Alkategória: Pelenkák és tisztálkodás
+
+Nincs további alkategória
+Alkategória: Sportfelszerelés
+
+Nincs további alkategória
+Fő kategória: Hobbi, Sport
+Alkategória: Focifelszerelés
+
+Focicipők
+Felszerelés
+Mezek
+Alkategória: Fitness eszközök
+
+Súlyzók
+Gumiszalagok
+Jógaszőnyegek
+Alkategória: Horgászfelszerelés
+
+Botok
+Orsók
+Csalik
+Alkategória: Jógaszőnyegek
+
+Nincs további alkategória
+Alkategória: Kerékpárok
+
+Gyerekk1i kerékpárok
+Hegyi kerékpárok
+Városi kerékpárok
+Versenykerékpárok
+Alkategória: Kézműves kellékek
+
+Nincs további alkategória
+Alkategória: Labdák
+
+Foci
+Kosár
+Röplabda
+Alkategória: Sífelszerelés
+
+Sílécek
+Sisakok
+Síruhák
+Alkategória: Sportcipők
+
+Nincs további alkategória
+Alkategória: Sportruházat
+
+Nincs további alkategória
+Alkategória: Súlyzók és erősítés
+
+Nincs további alkategória
+Alkategória: Szörf és vízi sport
+
+Nincs további alkategória
+Alkategória: Táborozás és túrázás
+
+Hátizsákok
+Sátrak
+Túrabotok
+Alkategória: Tenisz
+
+Nincs további alkategória
+Alkategória: Tollaslabda
+
+Nincs további alkategória
+Alkategória: Túrafelszerelés
+
+Nincs további alkategória
+Alkategória: Úszás
+
+Nincs további alkategória
+Fő kategória: Könyvek
+Alkategória: Antikváriumi könyvek
+
+Nincs további alkategória
+Alkategória: Gyerekkönyvek
+
+Nincs további alkategória
+Alkategória: Idegen nyelvű könyvek
+
+Angol
+Francia
+Német
+Olasz
+Spanyol
+Alkategória: Ismeretterjesztő könyvek
+
+Biológia
+Fizika
+Történelem
+Alkategória: Kalandregények
+
+Nincs további alkategória
+Alkategória: Képregények
+
+Nincs további alkategória
+Alkategória: Krimik
+
+Nincs további alkategória
+Alkategória: Művészeti könyvek
+
+Nincs további alkategória
+Alkategória: Novellák
+
+Nincs további alkategória
+Alkategória: Önfejlesztő könyvek
+
+Nincs további alkategória
+Alkategória: Regények
+
+Klasszikus regények
+Kortárs regények
+Romantikus regények
+Alkategória: Sci-fi és fantasy
+
+Nincs további alkategória
+Alkategória: Szakácskönyvek
+
+Nincs további alkategória
+Alkategória: Szépirodalom
+
+Nincs további alkategória
+Alkategória: Tankönyvek
+
+Nincs további alkategória
+Alkategória: Verseskötetek
+
+Nincs további alkategória
+Fő kategória: Női
+Alkategória: Alkalmi ruhák
+
+Koktélruhák
+Estélyi ruhák
+Alkategória: Alsóneműk
+
+Mell tartók
+Bugyik
+Szettek
+Alkategória: Cipők
+
+Alkalmibőrcipők
+Bakancsok
+Balerínák
+Csizmák
+Magassarkúk
+Papucsok
+Sportcipők
+Szandálok
+Szabadidőcipők
+Téli csizmák
+Alkategória: Dzsekik és kabátok
+
+Dzsekik
+Kabátok
+Szövetkabátok
+Téli kabátok
+Alkategória: Farmerek
+
+Nincs további alkategória
+Alkategória: Felsők
+
+Blúzok
+Hosszú ujjú felsők
+Pólók
+Pulóverek
+Topok
+Alkategória: Kiegészítők
+
+Haj kiegészítők
+Kalapok
+Keszeik
+Nyakláncok
+Övek
+Pénztárcák
+Sapkák
+Sálak
+Táskák
+Alkategória: Nadrágok
+
+Chino nadrágok
+Farmernadrágok
+Leggingsek
+Rövidnadrágok
+Sportnadrágok
+Alkategória: Pólók
+
+Nincs további alkategória
+Alkategória: Pulóverek és kardigánok
+
+Nincs további alkategória
+Alkategória: Ruhák
+
+Kötött ruhák
+Mini ruhák
+Midi ruhák
+Alkategória: Sapkák
+
+Nincs további alkategória
+Alkategória: Sportruházat
+
+Nincs további alkategória
+Alkategória: Szandálok
+
+Nincs további alkategória
+Alkategória: Szoknyák
+
+Nincs további alkategória
+Alkategória: Táskák
+
+Hátitáskák
+Kézi2táskák
+Övtáskák
+Válltáskák
+Alkategória: Zoknik és harisnyák
+
+Nincs további alkategória
+3. 📸 KÉP FELTÖLTÉS ÉS SORRENDEZÉS
+Képek kezelése:
+Több kép feltöltése (max 10 kép)
+Húzd és dobd a sorrendet – drag & drop a képek között
+Drag & drop mozgatás a kép sorrendjének megváltoztatásához
+Preview: Négyzet alakú thumbnail-ek, alattuk sorszám
+Első kép a borítókép – automatikusan az első lesz a kiemelt
+Kép törlés: X gomb a thumbnail-en
+Kép csere: Kattintás a thumbnail-re → új kép választás
+Drag & drop indikátor: Amikor húzod, a többi kép elmozdul, mutatva hova kerül
+Drag & drop implementáció (Web):
+tsx
+import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd'
+
+function ImageGallery({ images, setImages }) {
+  const onDragEnd = (result) => {
+    if (!result.destination) return
+    const items = Array.from(images)
+    const [reorderedItem] = items.splice(result.source.index, 1)
+    items.splice(result.destination.index, 0, reorderedItem)
+    setImages(items)
+  }
+
+  return (
+    <DragDropContext onDragEnd={onDragEnd}>
+      <Droppable droppableId="images" direction="horizontal">
+        {(provided) => (
+          <div ref={provided.innerRef} {...provided.droppableProps} className="flex gap-2">
+            {images.map((image, index) => (
+              <Draggable key={image.id} draggableId={image.id} index={index}>
+                {(provided) => (
+                  <div
+                    ref={provided.innerRef}
+                    {...provided.draggableProps}
+                    {...provided.dragHandleProps}
+                    className="relative w-20 h-20 rounded-lg overflow-hidden"
+                  >
+                    <img src={image.url} className="w-full h-full object-cover" />
+                    {index === 0 && <span className="absolute bottom-0 left-0 bg-green-500 text-white text-xs px-1">Borító</span>}
+                  </div>
+                )}
+              </Draggable>
+            ))}
+            {provided.placeholder}
+          </div>
+        )}
+      </Droppable>
+    </DragDropContext>
+  )
+}
+4. 📋 TERMÉK FELADÁS – RÉSZLETES ŰRLAP
+Alapadatok:
+Fő kategória: (Legyen alkategória is kiválasztható!)
+
+select mező: Az Otthonodba / Elektronikai Cikkek / Férfi / Gyerek / Hobbi-Sport / Könyvek / Női
+Miután kiválasztotta a fő kategóriát, megjelenik az alkategória választó
+Miután kiválasztotta az alkategóriát, megjelenik a további alkategória választó (ha van)
+Állapot:
+
+Mintha új lenne (kód: like_new) – használt, de kifogástalan, tökéletes állapotú termék
+Használt (kód: used)
+Használható (kód: usable) – NEM "elfogadható"! A "használható" kifejezés legyen. Apró hibák lehetnek, de funkcionálisan működik.
+Márka:
+
+input mező + legördülő lista a gyakori márkákkal
+Ha a márka nem szerepel a listában, az eladó létre tudja hozni! – "Egyéb" opció, ami input mezőt nyit
+Példa: Nike, Adidas, Samsung, Apple, stb.
+Méret:
+
+NE jelenjen meg olyan kategóriáknál, ahol nincs értelme! (pl. háztartási gépeknél, könyveknél)
+Csak a következő fő kategóriáknál jelenjen meg: Női, Férfi, Gyerek, Cipők
+Ha a termék cipő, akkor is legyen méret, DE a "Cipők" alkategóriának specifikus méretezése van
+Már nincs külön "Cipőknél méret" mező – a normál méretmezőt használja
+Részletek:
+Cím:
+
+input mező, max 100 karakter
+Helyőrző: "Add meg a termék nevét..."
+Leírás:
+
+textarea mező, max 5000 karakter
+Helyőrző: "Írd le a termék állapotát, méretét, anyagát, színét..."
+Ár:
+
+number input, forintban
+A RÉSZLETEKNÉL legyen, NE a szállításnál!
+Minimum 100 Ft, maximum 1.000.000 Ft
+"Vételár" felirattal
+Szállítás:
+Szállítási mód választás:
+
+Lolit Foxpost – általános csomagautomatás szállítás
+Díj: 990 Ft / 1290 Ft
+Lolit GLS – házhoz szállítás
+Díj: 1590 Ft
+Lolit Magyar Posta – postai feladás
+Díj: 890 Ft / 1190 Ft
+Futárszolgálat díja:
+
+Legyen egy number mező, ahol az eladó be tudja állítani a pontos futárszolgálati díjat
+Felirat: "Futárszolgálat díja (Ft)"
+Szállítási méret választás:
+
+S méret (legkisebb)
+M méret
+L méret
+XL méret
+5. 🛍️ KEDVENCEK MENTÉSE – "🤍 Lolitkedvencek"
+Funkció:
+Minden terméknél legyen egy szív ikon (üres: 🤍, kitöltött: ❤️)
+Amikor a vásárló rákattint, a termék elmentődik a "🤍 Lolitkedvencek" mappába
+A felhasználó profiljában egy külön "Lolitkedvencek" fül, ahol az összes elmentett termék listázva van
+Lehessen rendezni: legfrissebb, legolcsóbb, legdrágább
+Lehessen törölni a kedvencekből
+Adatbázis:
+sql
+CREATE TABLE lolit_favorites (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id),
+  product_id UUID REFERENCES products(id),
+  created_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(user_id, product_id)
+);
+6. ⭐ HIRDETÉS KIEMELÉS – "Lolit Top"
+Leírás:
+Tűnj ki professzionális megjelenéssel!
+
+Növeld a láthatóságod! Érj el több vevőt azáltal, hogy termékeid kiemelt helyre kerülnek a hírfolyamban és a keresési találatok között.
+
+Emeld ki fontos termékeid!
+Amikor a vásárlók a megfelelő darabot keresik, a te termékeid jelennek meg előttük elsőként.
+
+Teljesítménykövetés!
+Kövesd nyomon a megtekintéseket, kedveléseket és a Bemutató megjelenéseit valós időben.
+
+Csomagok:
+Időtartam	Napi díj	Teljes díj	Fizetési opciók
+1 nap	199 Ft/nap	199 Ft	Kártya, Apple Pay, Google Pay
+7 nap	141 Ft/nap	990 Ft	Kártya, Apple Pay, Google Pay
+Fizetési felület:
+Választható: 1 nap (199 Ft) vagy 7 nap (990 Ft)
+Fizetési mód választás: Bankkártya, Apple Pay, Google Pay
+"Fizetés most" gomb
+A kiemelés azonnal életbe lép fizetés után
+Adatbázis:
+sql
+CREATE TABLE lolit_top_promotions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID REFERENCES products(id),
+  user_id UUID REFERENCES users(id),
+  start_date TIMESTAMP NOT NULL,
+  end_date TIMESTAMP NOT NULL,
+  days INT NOT NULL,
+  total_price INT NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+7. 🎁 INGYENES SZÁLLÍTÁSI PROGRAM
+Automatikus rendszer:
+10 eladott termék után 1 termék ingyenes szállítás (a legkisebb S méretű ingyenes)
+Minden sikeres eladás után a rendszer automatikusan számolja a számlálót
+Az eladó profiljában látható: "X eladásod volt, Y ingyenes szállítás jár"
+Számláló logika:
+sql
+CREATE TABLE lolit_free_shipping_counter (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id),
+  total_sold INT DEFAULT 0,
+  free_shipping_available INT DEFAULT 0,
+  last_reset_date TIMESTAMP
+);
+
+-- Minden eladásnál:
+-- total_sold +1
+-- Ha total_sold % 10 === 0 → free_shipping_available +1
+8. 🔍 HIRDETÉSFIGYELŐ (ÉRTESÍTÉSEK)
+Külön fül: "Hirdetésfigyelő"
+A felhasználó be tudja állítani, hogy milyen termékre vágyik:
+
+Példa beállítás:
+
+Termék: "Nike póló"
+Méret: "S"
+Szín: "Zöld"
+Kategória: "Férfi → Felsők → Pólók"
+Ár max: 10.000 Ft
+Működés:
+
+Amikor valaki feltesz egy Nike S méretű zöld pólót a megadott árkategóriában:
+A vevőjelölt azonnal értesítést kap (email + app push notification)
+Az értesítés tartalmazza a termék képét, árát és linkjét
+Adatbázis:
+sql
+CREATE TABLE lolit_watch_alerts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id),
+  search_query TEXT,          -- "Nike póló"
+  category_id UUID,
+  subcategory_id UUID,
+  min_price INT DEFAULT 0,
+  max_price INT,
+  size TEXT,
+  color TEXT,
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+9. 📦 KORÁBBI MEGRENDELÉSEIM
+Külön fül: "Korábbi megrendeléseim"
+Minden megrendelt terméket mutasson
+Részletes megjelenítés:
+Termék képe (thumbnail)
+Termék neve
+Vásárlás dátuma
+Ár
+Eladó neve
+Rendelés állapota (folyamatban, feladva, kézbesítve, lezárva)
+"Újraértékelés" gomb (értékelés küldése)
+Adatbázis struktúra:
+sql
+CREATE TABLE lolit_orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  buyer_id UUID REFERENCES users(id),
+  seller_id UUID REFERENCES users(id),
+  product_id UUID REFERENCES products(id),
+  order_date TIMESTAMP DEFAULT NOW(),
+  status TEXT CHECK (status IN ('pending', 'shipped', 'delivered', 'completed')),
+  price INT NOT NULL,
+  shipping_method TEXT,
+  tracking_number TEXT
+);
+10. ❤️ KEDVENC ELADÓIM
+Külön fül: "Kedvenc eladóim"
+A vásárló be tud jelölni eladókat követésre
+Amikor a követett eladó feltesz egy új terméket → a vevő értesítést kap
+Az értesítés tartalmazza: "[Eladó neve] új terméket töltött fel: [termék neve]"
+Adatbázis:
+sql
+CREATE TABLE lolit_favorite_sellers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  follower_id UUID REFERENCES users(id),
+  seller_id UUID REFERENCES users(id),
+  created_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(follower_id, seller_id)
+);
+11. 💬 ÜZENETKÜLDÉS RENDSZER
+Működés:
+Az üzenetet a VEVŐ küldi és az ELADÓ kapja meg
+Chatbox a termék oldalán: "Üzenet küldése az eladónak"
+Az eladó a saját profiljában látja a beérkezett üzeneteket
+Chatbox figyelmeztetés:
+A chatboxban AUTOMATIKUSAN jelenjen meg egy figyelmeztető szöveg:
+
+⚠️ Tilos telefonszámot, e-mail címet, címet vagy más személyes elérhetőséget megadni! Minden kommunikációt a Lolit platformon belül bonyolíts le. Személyes adatok megadása esetén a beszélgetés automatikusan blokkolásra kerül.
+
+UI elem:
+Ne használd a "Kérdezz" ikont! Használj egy üzenet ikont (💬) vagy egy "Üzenet küldése" szöveges gombot.
+
+12. 🔐 B EJELENTKEZÉS – BECENÉV VÁLASZTÁS
+Google fiókkal bejelentkezés:
+Amikor a felhasználó Google fiókkal jelentkezik be, a rendszer kérjen becenevet
+A becenév jelenjen meg a profilban, az értékesítéseknél, a chatben
+SEHOL NE JELENJEN MEG A VALÓDI NÉV!
+UX folyamat:
+"Bejelentkezés Google-lal" gomb
+Google fiók kiválasztása
+Első bejelentkezésnél: "Válassz becenevet!" modal
+Input mező: "Add meg a beceneved..."
+"Ez fog megjelenni a többi felhasználónak"
+Kötelező kitölteni
+Minimum 3, maximum 20 karakter
+Csak betűk, számok, alulvonás
+Ha már regisztrált, simán belép
+Adatbázis:
+sql
+-- Bővítsd a users táblát:
+ALTER TABLE users ADD COLUMN display_name TEXT UNIQUE;
+ALTER TABLE users ADD COLUMN auth_provider TEXT DEFAULT 'email'; -- 'google' | 'email'
+13. ❓ GYIK – GYAKRAN ISMÉTELT KÉRDÉSEK
+Külön fül: "GYIK"
+Legyen egy külön oldal/rész weben és appban is.
+
+Példa kérdések (bővíthető):
+Regisztráció és fiók:
+
+Hogyan regisztrálhatok a Lolit-ra?
+Elf elejthetem a jelszavam?
+Hogyan változtathatom meg a becenevem?
+Törölhetem a fiókomat?
+Vásárlás:
+
+Hogyan vásárolhatok egy terméket?
+Milyen fizetési módok vannak?
+Mennyi a szállítási díj?
+Meddig tart a szállítás?
+Eladás:
+
+Hogyan adhatok el egy terméket?
+Milyen állapotokat adhatok meg?
+Hogyan emelhetem ki a termékem? (Lolit Top)
+Mikor kapok ingyenes szállítást?
+Szállítás:
+
+Milyen szállítási módok vannak?
+Hogyan adom fel a csomagot?
+Hogyan követem a csomagom?
+Egyéb:
+
+Mi a Lolit visszamondási policy?
+Hogyan jelenthetek egy problémás felhasználót?
+Hogyan működik a Hirdetésfigyelő?
+14. ⏰ VISSZAMONDÁSI LEHETŐSÉG (1 ÓRA)
+Működés:
+A vásárló a vásárlástól számított 1 órán belül visszamondhatja a rendelést
+A termék automatikusan visszakerül a piactérbe
+Ha a termék kiemelt volt (Lolit Top) → a kiemelés megmarad, a termék kiemeltként kerül vissza!
+A visszamondás a "Korábbi megrendeléseim" fülön keresztül történik
+Logika:
+sql
+-- Visszamondás tábla
+CREATE TABLE lolit_order_cancellations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id UUID REFERENCES lolit_orders(id),
+  product_id UUID REFERENCES products(id),
+  user_id UUID REFERENCES users(id),
+  cancelled_at TIMESTAMP DEFAULT NOW(),
+  reason TEXT,
+  auto_refund BOOLEAN DEFAULT true
+);
+
+-- Visszamondás után:
+-- 1. Set products.is_active = true
+-- 2. Set lolit_top_promotions.is_active = true (ha volt kiemelés)
+-- 3. Delete lolit_orders rekord
+Felület:
+"Korábbi megrendeléseim" → minden rendelésnél:
+Ha 1 órán belül van: "Visszamondás" gomb (piros, figyelmeztetéssel)
+Ha 1 óra eltelt: "Visszamondási idő lejárt" szöveg
+15. 🔝 "LOLIT TOP" KIEMELÉS – FIZETÉSI FELÜLET
+A termék feladásánál:
+Miután az eladó kitöltötte az összes adatot és megnyomta a "Termék feladása" gombot:
+Modal/átirányítás: "Szeretnéd kiemelni a terméked?"
+"Tűnj ki a többi közül! Lolit Top kiemelés"
+Választás: 1 nap (199 Ft) vagy 7 nap (990 Ft)
+"Kihagyom" gomb → termék feladva kiemelés nélkül
+"Kiemelem" gomb → fizetési felület
+Fizetési felület:
+Válaszd ki a csomagot (1 nap / 7 nap)
+Fizetési mód: Bankkártya, Apple Pay, Google Pay
+"Fizetés most" → Sikeres fizetés után → "Terméked kiemelve!"
+Visszairányítás a profilba
+16. 📊 ADATBÁZIS – TELJES STRUKTÚRA
+sql
+-- Teljes adatbázis séma
+
+-- Users
+CREATE TABLE users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email TEXT UNIQUE NOT NULL,
+  display_name TEXT UNIQUE NOT NULL,
+  auth_provider TEXT DEFAULT 'email', -- 'google' | 'email'
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Products
+CREATE TABLE products (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT,
+  price INT NOT NULL,
+  category TEXT NOT NULL,
+  subcategory TEXT,
+  sub_subcategory TEXT,
+  condition TEXT CHECK (condition IN ('like_new', 'used', 'usable')),
+  brand TEXT,
+  size TEXT,
+  color TEXT,
+  shipping_method TEXT,
+  shipping_price INT DEFAULT 0,
+  shipping_size TEXT CHECK (shipping_size IN ('S', 'M', 'L', 'XL')),
+  images TEXT[] DEFAULT '{}',
+  is_active BOOLEAN DEFAULT true,
+  is_promoted BOOLEAN DEFAULT false,
+  views INT DEFAULT 0,
+  likes INT DEFAULT 0,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Product Images
+CREATE TABLE product_images (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID REFERENCES products(id) ON DELETE CASCADE,
+  url TEXT NOT NULL,
+  sort_order INT DEFAULT 0,
+  is_cover BOOLEAN DEFAULT false
+);
+
+-- Favorites
+CREATE TABLE lolit_favorites (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id),
+  product_id UUID REFERENCES products(id),
+  created_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(user_id, product_id)
+);
+
+-- Promotions
+CREATE TABLE lolit_top_promotions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  product_id UUID REFERENCES products(id),
+  user_id UUID REFERENCES users(id),
+  start_date TIMESTAMP NOT NULL,
+  end_date TIMESTAMP NOT NULL,
+  days INT NOT NULL,
+  total_price INT NOT NULL,
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Orders
+CREATE TABLE lolit_orders (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  buyer_id UUID REFERENCES users(id),
+  seller_id UUID REFERENCES users(id),
+  product_id UUID REFERENCES products(id),
+  order_date TIMESTAMP DEFAULT NOW(),
+  status TEXT CHECK (status IN ('pending', 'shipped', 'delivered', 'completed')),
+  price INT NOT NULL,
+  shipping_method TEXT,
+  shipping_price INT DEFAULT 0,
+  tracking_number TEXT,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Messages
+CREATE TABLE lolit_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  sender_id UUID REFERENCES users(id),
+  receiver_id UUID REFERENCES users(id),
+  product_id UUID REFERENCES products(id),
+  message TEXT NOT NULL,
+  is_read BOOLEAN DEFAULT false,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Watch Alerts
+CREATE TABLE lolit_watch_alerts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id),
+  search_query TEXT,
+  category TEXT,
+  subcategory TEXT,
+  min_price INT DEFAULT 0,
+  max_price INT,
+  size TEXT,
+  color TEXT,
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Favorite Sellers
+CREATE TABLE lolit_favorite_sellers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  follower_id UUID REFERENCES users(id),
+  seller_id UUID REFERENCES users(id),
+  created_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(follower_id, seller_id)
+);
+
+-- Free Shipping Counter
+CREATE TABLE lolit_free_shipping_counter (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) UNIQUE,
+  total_sold INT DEFAULT 0,
+  free_shipping_available INT DEFAULT 0,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Order Cancellations
+CREATE TABLE lolit_order_cancellations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id UUID REFERENCES lolit_orders(id) ON DELETE CASCADE,
+  product_id UUID REFERENCES products(id),
+  user_id UUID REFERENCES users(id),
+  cancelled_at TIMESTAMP DEFAULT NOW(),
+  reason TEXT,
+  auto_refund BOOLEAN DEFAULT true
+);
+17. 📱 NAVIGÁCIÓ – TELJES FÜLSZERKEZET
+Weboldal – Alsó navigációs sáv (mobil nézet) / Oldalsó sáv (desktop):
+Ikon	Név	Leírás
+🏠	Kezdőlap	Hírfolyam, termékek
+🔍	Keresés	Kategória tallózó + keresés
+➕	Eladás	Termék feladás
+💬	Üzenetek	Chatbox
+👤	Profil	Saját profil
+Profil oldal alatti fülek:
+Ikon	Név
+📦	Korábbi megrendeléseim
+🏪	Termékeim
+🤍	Lolitkedvencek
+❤️	Kedvenc eladóim
+🔔	Hirdetésfigyelő
+⭐	Lolit Top (kiemelés)
+❓	GYIK
+⚙️	Beállítások
+18. ✅ ELLENŐRZŐ LISTA – MIT KELL MEGVALÓSÍTANI
+ Fehér háttér, letisztult színvilág
+ Kevésbé AI-szerű dizájn
+ Képek sorrendjének cseréje (drag & drop)
+ Fő kategória mellett alkategória választás (többszintű)
+ Nincs külön "Cipőknél méret" – a normál méret elég
+ Márka létrehozható, ha nem szerepel
+ Termék mentés + kereshetőség
+ "Mintha új lenne" állapot (like_new)
+ "Használható" kategória (nem "elfogadható")
+ Méret NE jelenjen meg háztartási gépeknél
+ Ár a Részleteknél, nem a szállításnál
+ Lolit Foxpost, Lolit GLS, Lolit Magyar Posta + futárszolgálat díj
+ "Ne kérdezz" helyett más ikon (💬 vagy "Üzenet küldése")
+ Telefonszámot, helyadatot tilos megadni – figyelmeztetés chatboxban
+ Üzenetet a vevő küldi, az eladó kapja
+ Google fiók – becenév választás, saját név ne jelenjen meg
+ SEHOL NE SZEREPELJEN A "REPLIT" szó
+ 🤍 Lolitkedvencek mappa
+ "Lolit Top" kiemelés – 199 Ft/nap vagy 990 Ft/7 nap
+ 10 eladott termék után 1 ingyenes szállítás (automatikus)
+ Hirdetésfigyelő (külön fül, értesítéssel)
+ Korábbi megrendeléseim fül
+ Kedvenc eladóim fül (követés + értesítés)
+ GYIK – Gyakran ismételt kérdések
+ 1 órás visszamondási lehetőség (automatikus visszahelyezés)
+ Teljes Vinted kategória struktúra (alkategóriák alkategóriáival) ABC-ben
+19. 🚫 MIT NE CSINÁLJ!
+❌ Ne módosítsd a meglévő weboldal dizájnját – csak add hozzá ezeket a funkciókat
+❌ Ne hozz létre új adatbázist – a meglévőt bővítsd
+❌ Ne használd a "Replit" szót sehol (se footerban, se URL-ben, se popupban, se error üzenetben)
+❌ Ne használd a "Kérdezz" ikont – helyette 💬 ikon vagy "Üzenet küldése"
+❌ Ne használd az "Elfogadható" kifejezést – helyette "Használható"
+❌ Ne töröld ki a meglévő fájlokat – a meglévő struktúrához add hozzá az újakat
+20. ✅ HASZNÁLD EZT A PROMPTOT!
+Másold be ezt a teljes promtot a Replit AI Assistant-ba és mondd neki:
+
+"Használd ezt a promtot útmutatóként a meglévő weboldal és app kiegészítéséhez. A fent leírt összes funkciót implementáld, a meglévő kódot ne írd felül, csak add hozzá az új funkciókat. Sehol ne szerepeljen a 'Replit' szó éles környezetben."
+
+📌 Összefoglalva: Ez a prompt egy teljes Vinted-szerű piactér leírása a következőkkel:
+
+Teljes kategória struktúra (ABC sorrendben)
+Lolit Top kiemelés
+Lolitkedvencek
+Hirdetésfigyelő
+Kedvenc eladók
+Korábbi rendelések
+1 órás visszamondás
+Ingyenes szállítás (10 eladás után)
+Letisztult dizájn (fehér, minimális)

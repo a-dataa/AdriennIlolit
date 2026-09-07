@@ -1,0 +1,613 @@
+┌─────────────────────────────────────────┐
+│        Cloudflare Edge Network          │
+├─────────────────────────────────────────┤
+│                                         │
+│  ┌──────────────────────────────┐      │
+│  │  Cloudflare Workers          │      │
+│  │  (Szerver oldali logika)     │      │
+│  │                              │      │
+│  │  • API endpoints             │      │
+│  │  • Foglalás logika           │      │
+│  │  • Email küldés              │      │
+│  │  • Authentikáció             │      │
+│  └──────────────────────────────┘      │
+│           ↓           ↓                 │
+│  ┌──────────────┐  ┌──────────────┐    │
+│  │ Cloudflare   │  │ Cloudflare   │    │
+│  │ D1 (Adatbázis)  │ Durable      │    │
+│  │ (SQLite)     │  │ Objects      │    │
+│  │              │  │ (Cache)      │    │
+│  └──────────────┘  └──────────────┘    │
+│           ↓                             │
+│  ┌──────────────────────────────┐      │
+│  │  Cloudflare R2               │      │
+│  │  (Képtárolás - Portfolio)    │      │
+│  └──────────────────────────────┘      │
+│                                         │
+└─────────────────────────────────────────┘
+         ↑                     ↑
+    Frontend                Email API
+    (React/Vue)           (SendGrid/Mailgun)
+3. 💾 CLOUDFLARE D1 – ADATBÁZIS BEÁLLÍTÁS
+D1 alapok:
+SQLite alapú (könnyű, gyors)
+Serverless (nem kell szerverre gondolni)
+Automatikusan skálázódik
+Backup szinte automatikus
+Séma (ugyanaz, amit korábban megadtam):
+sql
+-- wrangler.toml kapcsolat után: npx wrangler d1 create beauty-bookings
+
+-- 1. Szépségszakik profil
+CREATE TABLE beauty_providers (
+  id TEXT PRIMARY KEY,
+  user_id TEXT UNIQUE NOT NULL,
+  display_name TEXT NOT NULL,
+  bio TEXT,
+  profile_image TEXT,
+  region TEXT NOT NULL,
+  county TEXT,
+  rating REAL DEFAULT 0.0,
+  total_reviews INTEGER DEFAULT 0,
+  is_verified BOOLEAN DEFAULT 0,
+  is_active BOOLEAN DEFAULT 1,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. Foglalások
+CREATE TABLE beauty_bookings (
+  id TEXT PRIMARY KEY,
+  provider_id TEXT NOT NULL,
+  customer_id TEXT NOT NULL,
+  service_offering_id TEXT NOT NULL,
+  booking_date DATE NOT NULL,
+  booking_time TIME NOT NULL,
+  duration_minutes INTEGER,
+  status TEXT DEFAULT 'PENDING',
+  customer_notes TEXT,
+  provider_notes TEXT,
+  total_price INTEGER,
+  payment_status TEXT DEFAULT 'UNPAID',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  confirmed_at DATETIME,
+  expires_at DATETIME,
+  UNIQUE(provider_id, booking_date, booking_time),
+  FOREIGN KEY(provider_id) REFERENCES beauty_providers(id),
+  FOREIGN KEY(customer_id) REFERENCES users(id),
+  FOREIGN KEY(service_offering_id) REFERENCES beauty_service_offerings(id)
+);
+
+-- 3. Szolgáltatások
+CREATE TABLE beauty_service_offerings (
+  id TEXT PRIMARY KEY,
+  provider_id TEXT NOT NULL,
+  service_name TEXT NOT NULL,
+  price INTEGER NOT NULL,
+  duration_minutes INTEGER DEFAULT 30,
+  is_available BOOLEAN DEFAULT 1,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(provider_id) REFERENCES beauty_providers(id)
+);
+
+-- 4. Portfólió (fotók)
+CREATE TABLE beauty_portfolio (
+  id TEXT PRIMARY KEY,
+  provider_id TEXT NOT NULL,
+  image_url TEXT NOT NULL,
+  title TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(provider_id) REFERENCES beauty_providers(id)
+);
+
+-- 5. Értékelések
+CREATE TABLE beauty_reviews (
+  id TEXT PRIMARY KEY,
+  provider_id TEXT NOT NULL,
+  customer_id TEXT NOT NULL,
+  booking_id TEXT NOT NULL,
+  rating INTEGER CHECK(rating >= 1 AND rating <= 5),
+  review_text TEXT,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(provider_id) REFERENCES beauty_providers(id),
+  FOREIGN KEY(customer_id) REFERENCES users(id),
+  FOREIGN KEY(booking_id) REFERENCES beauty_bookings(id)
+);
+
+-- 6. Kedvenc szépségszakik
+CREATE TABLE beauty_favorites (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  provider_id TEXT NOT NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(user_id, provider_id)
+);
+
+-- Indexek (gyorsabb lekérdezések)
+CREATE INDEX idx_bookings_provider ON beauty_bookings(provider_id);
+CREATE INDEX idx_bookings_customer ON beauty_bookings(customer_id);
+CREATE INDEX idx_bookings_date ON beauty_bookings(booking_date);
+CREATE INDEX idx_portfolio_provider ON beauty_portfolio(provider_id);
+D1 használat (wrangler.toml):
+toml
+# wrangler.toml
+name = "beauty-lolit"
+type = "javascript"
+account_id = "your-account-id"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "beauty-bookings"
+database_id = "your-database-id"
+migrations_dir = "migrations"
+4. 🔨 CLOUDFLARE WORKERS – API VÉGPONTOK
+Beállítás:
+bash
+# Projekt inicializálása
+npm create cloudflare -- beauty-api
+cd beauty-api
+npm install wrangler
+
+# D1 adatbázis létrehozása
+npx wrangler d1 create beauty-bookings
+API főoldal (src/index.ts):
+typescript
+// src/index.ts
+import { Router } from 'itty-router'
+import { v4 as uuidv4 } from 'uuid'
+
+const router = Router()
+
+// ===== FOGLALÁS LÉTREHOZÁSA =====
+router.post('/api/bookings', async (request, env) => {
+  const db = env.DB
+  const {
+    provider_id,
+    customer_id,
+    service_offering_id,
+    booking_date,
+    booking_time,
+    customer_notes
+  } = await request.json()
+
+  // 1. Ellenőrizni az ütközést
+  const existing = await db
+    .prepare(`
+      SELECT * FROM beauty_bookings 
+      WHERE provider_id = ? 
+      AND booking_date = ? 
+      AND booking_time = ? 
+      AND status IN ('PENDING', 'CONFIRMED')
+    `)
+    .bind(provider_id, booking_date, booking_time)
+    .all()
+
+  if (existing.results.length > 0) {
+    return new Response(
+      JSON.stringify({ error: 'Az időpont már foglalt!' }),
+      { status: 409 }
+    )
+  }
+
+  // 2. Ár lekérése
+  const service = await db
+    .prepare(`SELECT price, duration_minutes FROM beauty_service_offerings WHERE id = ?`)
+    .bind(service_offering_id)
+    .first()
+
+  // 3. Foglalás létrehozása
+  const booking_id = uuidv4()
+  const expires_at = new Date(Date.now() + 48 * 60 * 60 * 1000)
+
+  await db
+    .prepare(`
+      INSERT INTO beauty_bookings 
+      (id, provider_id, customer_id, service_offering_id, booking_date, booking_time, duration_minutes, customer_notes, total_price, status, expires_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)
+    `)
+    .bind(
+      booking_id,
+      provider_id,
+      customer_id,
+      service_offering_id,
+      booking_date,
+      booking_time,
+      service.duration_minutes,
+      customer_notes,
+      service.price,
+      expires_at.toISOString()
+    )
+    .run()
+
+  // 4. Email értesítés (Mailgun/SendGrid integrációval)
+  await sendBookingEmail(env, {
+    provider_id,
+    customer_id,
+    booking_id,
+    booking_date,
+    booking_time,
+    service_name: service.name
+  })
+
+  return new Response(
+    JSON.stringify({ success: true, booking_id }),
+    { status: 201 }
+  )
+})
+
+// ===== FOGLALÁS MEGERŐSÍTÉSE =====
+router.post('/api/bookings/:id/confirm', async (request, env) => {
+  const db = env.DB
+  const { id } = request.params
+  const { provider_id } = await request.json()
+
+  // Ellenőrzés: valóban a szépségszaki-e?
+  const booking = await db
+    .prepare(`SELECT * FROM beauty_bookings WHERE id = ?`)
+    .bind(id)
+    .first()
+
+  if (booking.provider_id !== provider_id) {
+    return new Response(
+      JSON.stringify({ error: 'Nincs jogod!' }),
+      { status: 403 }
+    )
+  }
+
+  // Státusz frissítése
+  await db
+    .prepare(`
+      UPDATE beauty_bookings 
+      SET status = 'CONFIRMED', confirmed_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `)
+    .bind(id)
+    .run()
+
+  // Email a vevőnek
+  await sendConfirmationEmail(env, booking)
+
+  return new Response(JSON.stringify({ success: true }))
+})
+
+// ===== SZÉPSÉGSZAKIK LISTÁZÁSA =====
+router.get('/api/providers', async (request, env) => {
+  const db = env.DB
+  const url = new URL(request.url)
+  const region = url.searchParams.get('region')
+  const service = url.searchParams.get('service')
+
+  let query = `SELECT * FROM beauty_providers WHERE is_active = 1`
+
+  if (region) {
+    query += ` AND region = '${region}'`
+  }
+
+  const providers = await db.prepare(query).all()
+
+  return new Response(JSON.stringify(providers.results))
+})
+
+// ===== SZÉPSÉGSZAKI PROFIL =====
+router.get('/api/providers/:id', async (request, env) => {
+  const db = env.DB
+  const { id } = request.params
+
+  const provider = await db
+    .prepare(`SELECT * FROM beauty_providers WHERE id = ?`)
+    .bind(id)
+    .first()
+
+  const services = await db
+    .prepare(`SELECT * FROM beauty_service_offerings WHERE provider_id = ?`)
+    .bind(id)
+    .all()
+
+  const portfolio = await db
+    .prepare(`SELECT * FROM beauty_portfolio WHERE provider_id = ? ORDER BY created_at DESC`)
+    .bind(id)
+    .all()
+
+  const reviews = await db
+    .prepare(`SELECT * FROM beauty_reviews WHERE provider_id = ? ORDER BY created_at DESC LIMIT 10`)
+    .bind(id)
+    .all()
+
+  return new Response(
+    JSON.stringify({
+      provider,
+      services: services.results,
+      portfolio: portfolio.results,
+      reviews: reviews.results
+    })
+  )
+})
+
+// ===== ELÉRHETŐ IDŐPONTOK =====
+router.get('/api/providers/:id/available-times', async (request, env) => {
+  const db = env.DB
+  const { id } = request.params
+  const url = new URL(request.url)
+  const date = url.searchParams.get('date')
+
+  // Szabad időpontok
+  const timeSlots = await db
+    .prepare(`
+      SELECT * FROM beauty_time_slots 
+      WHERE provider_id = ? 
+      AND date = ? 
+      AND is_available = 1
+    `)
+    .bind(id, date)
+    .all()
+
+  // Már foglalt időpontok
+  const booked = await db
+    .prepare(`
+      SELECT booking_time FROM beauty_bookings 
+      WHERE provider_id = ? 
+      AND booking_date = ? 
+      AND status IN ('PENDING', 'CONFIRMED')
+    `)
+    .bind(id, date)
+    .all()
+
+  const bookedTimes = booked.results.map(b => b.booking_time)
+  const available = timeSlots.results.filter(
+    slot => !bookedTimes.includes(slot.start_time)
+  )
+
+  return new Response(JSON.stringify(available))
+})
+
+// ===== EMAIL KÜLDÉS HELPER =====
+async function sendBookingEmail(env, data) {
+  const mailgunApiKey = env.MAILGUN_API_KEY
+  const mailgunDomain = env.MAILGUN_DOMAIN
+
+  const formData = new FormData()
+  formData.append('from', `Beauty Lolit <noreply@${mailgunDomain}>`)
+  formData.append('to', 'provider@example.com') // dinamikus
+  formData.append('subject', `Új foglalás: ${data.service_name}`)
+  formData.append('html', `
+    <h2>Új foglalás érkezett!</h2>
+    <p><strong>Dátum:</strong> ${data.booking_date}</p>
+    <p><strong>Idő:</strong> ${data.booking_time}</p>
+    <p><a href="https://yourdomain.com/provider/bookings/${data.booking_id}">Elfogadás/Elutasítás</a></p>
+  `)
+
+  await fetch(`https://api.mailgun.net/v3/${mailgunDomain}/messages`, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Basic ${btoa(`api:${mailgunApiKey}`)}`
+    },
+    body: formData
+  })
+}
+
+// Export
+export default {
+  fetch: router.handle
+}
+5. 🎨 FRONTEND (React/Next.js)
+Booking komponens:
+tsx
+// components/BookingForm.tsx
+import React, { useState, useEffect } from 'react'
+import Calendar from 'react-calendar'
+
+export default function BookingForm({ providerId }) {
+  const [step, setStep] = useState(1)
+  const [selectedService, setSelectedService] = useState(null)
+  const [selectedDate, setSelectedDate] = useState(null)
+  const [selectedTime, setSelectedTime] = useState(null)
+  const [availableTimes, setAvailableTimes] = useState([])
+  const [loading, setLoading] = useState(false)
+
+  // Elérhető időpontok lekérése
+  const loadAvailableTimes = async (date) => {
+    if (!date) return
+
+    setLoading(true)
+    try {
+      const dateStr = date.toISOString().split('T')[0]
+      const response = await fetch(
+        `/api/providers/${providerId}/available-times?date=${dateStr}`
+      )
+      const times = await response.json()
+      setAvailableTimes(times)
+    } catch (error) {
+      console.error('Hiba az időpontok betöltésekor:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleBooking = async () => {
+    if (!selectedService || !selectedDate || !selectedTime) {
+      alert('Kérlek válassz ki mindent!')
+      return
+    }
+
+    setLoading(true)
+    try {
+      const response = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider_id: providerId,
+          customer_id: currentUser.id,
+          service_offering_id: selectedService.id,
+          booking_date: selectedDate.toISOString().split('T')[0],
+          booking_time: selectedTime
+        })
+      })
+
+      const data = await response.json()
+      if (data.success) {
+        alert('✅ Foglalásod sikeresen létrehozva!')
+        window.location.href = `/bookings/${data.booking_id}`
+      }
+    } catch (error) {
+      console.error('Foglalási hiba:', error)
+      alert('Hiba a foglalás során!')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="booking-form">
+      {step === 1 && (
+        <div>
+          <h2>Szolgáltatás kiválasztása</h2>
+          {/* Szolgáltatások listája */}
+          <button onClick={() => setStep(2)}>Tovább →</button>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div>
+          <h2>Dátum és időpont</h2>
+          <Calendar
+            value={selectedDate}
+            onChange={(date) => {
+              setSelectedDate(date)
+              loadAvailableTimes(date)
+            }}
+            minDate={new Date()}
+          />
+
+          {loading ? (
+            <p>Töltés...</p>
+          ) : (
+            <div className="time-grid">
+              {availableTimes.map((time) => (
+                <button
+                  key={time.id}
+                  className={selectedTime === time.start_time ? 'selected' : ''}
+                  onClick={() => setSelectedTime(time.start_time)}
+                >
+                  {time.start_time}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button onClick={() => setStep(1)}>← Vissza</button>
+          <button onClick={() => setStep(3)}>Tovább →</button>
+        </div>
+      )}
+
+      {step === 3 && (
+        <div>
+          <h2>Összegzés</h2>
+          {/* Foglalás adatok */}
+          <button onClick={() => setStep(2)}>← Vissza</button>
+          <button onClick={handleBooking} disabled={loading}>
+            {loading ? 'Foglalás...' : '🎯 FOGLALJ NÁLAM'}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+6. 📧 EMAIL INTEGRÁCIÓ
+Mailgun beállítás:
+bash
+# .env.local
+MAILGUN_API_KEY=key-xxxxxxxxxxxxx
+MAILGUN_DOMAIN=mg.yourdomain.com
+MAILGUN_FROM_EMAIL=noreply@yourdomain.com
+SendGrid alternatíva:
+typescript
+// SendGrid Worker
+export async function sendEmailSendGrid(env, data) {
+  const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${env.SENDGRID_API_KEY}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      personalizations: [
+        {
+          to: [{ email: data.to }],
+          subject: data.subject
+        }
+      ],
+      from: { email: env.FROM_EMAIL },
+      content: [
+        {
+          type: 'text/html',
+          value: data.html
+        }
+      ]
+    })
+  })
+
+  return response.json()
+}
+7. 💰 KÖLTSÉG BECSLÉS (havonta)
+Komponens	Ár	Megjegyzés
+Cloudflare Workers	$0-5	10M kérés/hó ingyenes
+D1 (Adatbázis)	$0-7	3GB tárolás ingyenes
+R2 (Tárolás/Fotók)	$0-5	10GB ingyenes, utána $0.50/GB
+Mailgun/SendGrid	$0-15	0-30K email ingyenes
+Domain	$12/év	Cloudflare Registrar
+SSL	$0	Automatikus
+TOTAL	~$15-30	Kis oldalakhoz teljesen ingyenes!
+8. 🚀 DEPLOYMENT
+bash
+# 1. Projekt inicializálása
+npm create cloudflare -- beauty-lolit
+cd beauty-lolit
+
+# 2. Dependenciák
+npm install itty-router uuid
+
+# 3. D1 adatbázis
+npx wrangler d1 create beauty-bookings
+npx wrangler d1 execute beauty-bookings --file=schema.sql
+
+# 4. Fejlesztői szerver
+npm run dev
+
+# 5. Deploy
+npm run deploy
+Az alkalmazás azonnal elérhető lesz: https://beauty-lolit.yourdomain.com
+
+9. ✅ CLOUDFLARE ELŐNYEI ENNEK A PROJEKTHEZ
+✅ Skalázhatóság – Automatikus, nincs gondod vele
+✅ Gyorsaság – Edge Computing, világ szinte mindenhonnan
+✅ Biztonság – Beépített DDoS védelem, HTTPS
+✅ Alacsony költség – Használat alapú díjszabás
+✅ Egyszerűség – Nem kell szerveren gondolkozni
+✅ Integráció – Mailgun, SendGrid, stb.
+✅ Monitoring – Cloudflare Analytics Dashboard
+✅ Backup – Automatikus redundancia
+
+10. ⚠️ KORLÁTOZÁSOK
+❌ D1 korlátok – Kis oldalaknak teljesen OK (max ~100MB)
+❌ Worker timeout – 10 perc ingyenesen (nagy upload-okhoz limitált)
+❌ WebSocket – Durable Objects-szel lehet, de drágább
+❌ Real-time – WebSocket szükséges (extra költség)
+
+🎯 VÉGERED MÉNY
+Cloudflare teljesen alkalmas erre a projekthez!
+
+✅ Teljes időpontfoglaló rendszer
+✅ Szépsé gszaki profilok & galéria
+✅ Email értesítések
+✅ Foglalások kezelése
+✅ Értékelések & feedback
+✅ Automatikus megújítás (48 óra)
+Ajánlott tech stack:
+
+Frontend: Next.js/React
+Backend: Cloudflare Workers
+Adatbázis: Cloudflare D1
+Tárolás: Cloudflare R2
+Email: Mailgun vagy SendGrid
+Domain: Cloudflare Registrar

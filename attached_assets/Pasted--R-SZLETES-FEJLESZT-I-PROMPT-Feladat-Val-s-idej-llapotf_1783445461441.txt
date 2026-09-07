@@ -1,0 +1,36 @@
+🛠️ RÉSZLETES FEJLESZTŐI PROMPT
+Feladat: Valós idejű állapotfrissítés implementálása – oldal újratöltés nélkül
+
+Probléma leírása:
+
+A weboldalon jelenleg minden állapotváltozás (pl. szolgáltatás aktiválása, láthatóság bekapcsolása, bármilyen gombra kattintás) csak akkor jelenik meg a felhasználónak, ha manuálisan újratölti az oldalt. Ez elfogadhatatlan felhasználói élményt okoz, és már többször kértem a javítását, de a probléma továbbra is fennáll.
+
+Elvárt működés:
+
+Ha a felhasználó rákattint egy gombra (pl. szolgáltatás aktiválása, láthatóság be/ki kapcsolása), az eredmény azonnal, oldal újratöltés nélkül jelenjen meg a felületen
+Az UI állapota szinkronban legyen a backend válaszával
+Semmilyen esetben ne legyen szükség manuális F5 vagy page refresh műveletre
+Technikai követelmények:
+
+Minden gomb click esemény után az API válasz alapján azonnal frissüljön a UI state (pl. React useState, useQuery invalidation, vagy optimistic update)
+Használj optimistic UI update megközelítést – a gomb kattintása után azonnal tükrözze a változást, majd a backend válasz alapján korrigáljon, ha szükséges
+Sikeres API válasz esetén ne hívj window.location.reload()-ot – ez a jelenlegi hibás megoldás gyökere
+Hiba esetén állítsd vissza az előző állapotot és jelezz hibaüzenetet a felhasználónak
+Minden érintett komponensnél ellenőrizd, hogy nincs-e felesleges router.refresh(), location.reload() vagy hasonló hívás
+Érintett területek – ezeket mind ellenőrizd és javítsd:
+
+ Szolgáltatás aktiválása / deaktiválása gomb
+ Láthatóság be/ki kapcsolása
+ Minden egyéb toggle / switch típusú elem
+ Listák, ahol új elem jelenik meg kattintás után
+ Státuszjelzők (pl. aktív / inaktív badge)
+Ellenőrzési szempontok a javítás után:
+
+ Kattintás után 0 másodpercen belül látható a változás (optimistic update)
+ Az oldal egyetlen esetben sem töltődik újra automatikusan
+ Backend hiba esetén visszaáll az előző állapot + hibaüzenet jelenik meg
+ Mobilon és desktopon egyaránt működik
+ Tesztelve lett több egymás utáni gyors kattintással is (debounce / loading state kezelés)
+Megjegyzés:
+
+Ez a hiba már korábban is be lett jelentve és javításra kértem, mégis fennáll. Kérem, hogy ezúttal a javítás teljeskörű és végleges legyen, ne csak részleges. A javítás átadása előtt kérem a saját tesztelést is dokumentálni.

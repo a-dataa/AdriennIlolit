@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil - Pastel Dream</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Poppins', 'Segoe UI', sans-serif;
+            background: white;
+            overflow-x: hidden;
+        }
+        
+        /* PASTEL HÁTTÉR */
+        .pastel-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('https://images.unsplash.com/photo-1561070791-2526d30994b5?w=1600&h=900&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            filter: blur(32px) brightness(0.68) saturate(0.7);
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        /* OVERLAY */
+        .pastel-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.92) 0%, rgba(254, 243, 253, 0.92) 100%);
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 45px 20px;
+        }
+        
+        /* CONTAINER */
+        .container-pastel {
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(14px);
+            border-radius: 32px;
+            padding: 50px;
+            box-shadow: 0 30px 80px rgba(236, 72, 153, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+        
+        /* HEADER */
+        .header-pastel {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+        
+        .header-pastel h1 {
+            font-size: 50px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #ff69b4 0%, #ffb6c1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            letter-spacing: -1px;
+        }
+        
+        .header-pastel p {
+            font-size: 17px;
+            color: #9ca3af;
+            font-weight: 500;
+        }
+        
+        /* MAIN */
+        .main-pastel {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            gap: 50px;
+            margin-bottom: 50px;
+            align-items: center;
+        }
+        
+        /* PHOTOS */
+        .photos-pastel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .photo-pastel {
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 50px rgba(236, 72, 153, 0.12);
+            border: 4px solid rgba(255, 240, 245, 0.95);
+            position: relative;
+        }
+        
+        .photo-pastel::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255, 105, 180, 0.1) 0%, rgba(255, 182, 193, 0.1) 100%);
+        }
+        
+        .photo-pastel.main {
+            grid-column: 1 / 3;
+            height: 350px;
+        }
+        
+        .photo-pastel.sub {
+            height: 160px;
+        }
+        
+        .photo-pastel img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        /* INFO */
+        .info-pastel {
+            color: #1f2937;
+        }
+        
+        .info-pastel h2 {
+            font-size: 40px;
+            font-weight: 900;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #ff69b4 0%, #ffb6c1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -0.5px;
+        }
+        
+        .info-pastel .role {
+            font-size: 17px;
+            color: #ff69b4;
+            margin-bottom: 25px;
+            font-weight: 700;
+        }
+        
+        .info-pastel .rating {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 25px;
+            font-size: 15px;
+            color: #4b5563;
+        }
+        
+        .stars-pastel {
+            color: #ffc0cb;
+            font-size: 18px;
+            text-shadow: 0 0 5px rgba(255, 192, 203, 0.5);
+        }
+        
+        .info-pastel .bio {
+            line-height: 1.85;
+            margin-bottom: 25px;
+            font-size: 15px;
+            color: #4b5563;
+        }
+        
+        .info-pastel .contact {
+            font-size: 14px;
+            color: #6b7280;
+            line-height: 2.2;
+        }
+        
+        /* CONTROLS */
+        .controls-pastel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 20px;
+            background: linear-gradient(135deg, #fff0f6 0%, #ffe4f0 100%);
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 50px;
+            border: 2px solid #ffcce6;
+        }
+        
+        .control-pastel {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .control-pastel label {
+            font-size: 11px;
+            color: #ff69b4;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .control-pastel input,
+        .control-pastel select {
+            padding: 12px 16px;
+            border: 2px solid #ffcce6;
+            border-radius: 12px;
+            font-size: 14px;
+            font-family: inherit;
+            background: white;
+            color: #1f2937;
+            font-weight: 600;
+        }
+        
+        .control-pastel input:focus,
+        .control-pastel select:focus {
+            outline: none;
+            border-color: #ff69b4;
+            background: #fff0f6;
+            box-shadow: 0 0 0 4px rgba(255, 105, 180, 0.1);
+        }
+        
+        /* BOOKING */
+        .booking-pastel {
+            display: grid;
+            grid-template-columns: 1.35fr 1fr;
+            gap: 40px;
+        }
+        
+        .card-pastel {
+            background: linear-gradient(135deg, #ffffff 0%, #fff5fa 100%);
+            border: 2px solid #ffcce6;
+            border-radius: 20px;
+            padding: 32px;
+            box-shadow: 0 10px 30px rgba(255, 105, 180, 0.08);
+        }
+        
+        .card-title-pastel {
+            font-size: 19px;
+            color: #1f2937;
+            margin-bottom: 25px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        /* CALENDAR */
+        .cal-nav-pastel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            gap: 15px;
+        }
+        
+        .cal-nav-pastel button {
+            background: linear-gradient(135deg, #ff69b4 0%, #ffb6c1 100%);
+            color: white;
+            border: none;
+            padding: 11px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 700;
+            transition: all 0.3s;
+            box-shadow: 0 6px 20px rgba(255, 105, 180, 0.3);
+        }
+        
+        .cal-nav-pastel button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255, 105, 180, 0.4);
+        }
+        
+        .cal-nav-pastel span {
+            color: #1f2937;
+            font-size: 16px;
+            font-weight: 800;
+        }
+        
+        .weekdays-pastel {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .weekday-pastel {
+            text-align: center;
+            font-size: 12px;
+            color: #d1a6d9;
+            font-weight: 800;
+            padding: 12px 0;
+        }
+        
+        .days-pastel {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+        
+        .day-pastel {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            border: 2px solid #f0e0e6;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 700;
+            color: #4b5563;
+            transition: all 0.3s;
+        }
+        
+        .day-pastel:hover:not(.booked):not(.disabled) {
+            border-color: #ff69b4;
+            background: #fff0f6;
+            color: #ff69b4;
+            transform: translateY(-3px);
+        }
+        
+        .day-pastel.selected {
+            background: linear-gradient(135deg, #ff69b4 0%, #ffb6c1 100%);
+            color: white;
+            border-color: transparent;
+            font-weight: 800;
+            box-shadow: 0 10px 30px rgba(255, 105, 180, 0.3);
+        }
+        
+        .day-pastel.booked {
+            background: #fef2f2;
+            border-color: #fca5a5;
+            color: #991b1b;
+            cursor: not-allowed;
+        }
+        
+        .day-pastel.disabled {
+            color: #e0c0d0;
+            cursor: not-allowed;
+            background: #faf9fb;
+        }
+        
+        /* TIMES */
+        .times-pastel {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .time-pastel {
+            padding: 15px;
+            background: white;
+            border: 2px solid #f0e0e6;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 700;
+            color: #4b5563;
+            transition: all 0.3s;
+        }
+        
+        .time-pastel:hover:not(.booked) {
+            border-color: #ff69b4;
+            background: #fff0f6;
+            color: #ff69b4;
+            transform: translateY(-3px);
+        }
+        
+        .time-pastel.selected {
+            background: linear-gradient(135deg, #ff69b4 0%, #ffb6c1 100%);
+            color: white;
+            border-color: transparent;
+            font-weight: 800;
+            box-shadow: 0 10px 30px rgba(255, 105, 180, 0.3);
+        }
+        
+        .time-pastel.booked {
+            background: #fef2f2;
+            border-color: #fca5a5;
+            color: #991b1b;
+            cursor: not-allowed;
+        }
+        
+        /* BUTTON */
+        .book-btn-pastel {
+            width: 100%;
+            padding: 17px;
+            background: linear-gradient(135deg, #ff69b4 0%, #ffb6c1 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+            box-shadow: 0 10px 30px rgba(255, 105, 180, 0.3);
+        }
+        
+        .book-btn-pastel:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 40px rgba(255, 105, 180, 0.4);
+        }
+        
+        /* BOOKINGS */
+        .bookings-pastel {
+            max-height: 350px;
+            overflow-y: auto;
+        }
+        
+        .booking-item-pastel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border: 2px solid #f0e0e6;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        
+        .booking-item-pastel:last-child {
+            margin-bottom: 0;
+        }
+        
+        .booking-info-pastel {
+            flex: 1;
+        }
+        
+        .booking-name-pastel {
+            color: #ff69b4;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+        
+        .booking-time-pastel {
+            color: #b0909d;
+            font-size: 13px;
+        }
+        
+        .booking-actions-pastel {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn-pastel {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+        
+        .btn-edit-pastel {
+            background: #fff0f6;
+            color: #ff69b4;
+            border: 2px solid #ffcce6;
+        }
+        
+        .btn-edit-pastel:hover {
+            background: #ffcce6;
+        }
+        
+        .btn-delete-pastel {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 2px solid #fecaca;
+        }
+        
+        .btn-delete-pastel:hover {
+            background: #fee2e2;
+        }
+        
+        .bookings-pastel::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .bookings-pastel::-webkit-scrollbar-track {
+            background: #f9f5f8;
+            border-radius: 10px;
+        }
+        
+        .bookings-pastel::-webkit-scrollbar-thumb {
+            background: #ffcce6;
+            border-radius: 10px;
+        }
+        
+        @media (max-width: 900px) {
+            .main-pastel {
+                grid-template-columns: 1fr;
+            }
+            
+            .booking-pastel {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="pastel-bg"></div>
+    <div class="pastel-overlay"></div>
+    
+    <div class="wrapper">
+        <div class="container-pastel">
+            <div class="header-pastel">
+                <h1>💅 Pastel Paradise</h1>
+                <p>Szépítsd meg magad</p>
+            </div>
+            
+            <div class="main-pastel">
+                <div class="photos-pastel">
+                    <div class="photo-pastel main">
+                        <img src="https://images.unsplash.com/photo-1560264357-8d9766d64d3e?w=600&h=350&fit=crop" alt="">
+                    </div>
+                    <div class="photo-pastel sub">
+                        <img src="https://images.unsplash.com/photo-1557707802-bbb9b6b2e8c0?w=300&h=160&fit=crop" alt="">
+                    </div>
+                    <div class="photo-pastel sub">
+                        <img src="https://images.unsplash.com/photo-1604654894610-df63bc536371?w=300&h=160&fit=crop" alt="">
+                    </div>
+                </div>
+                
+                <div class="info-pastel" id="pastelInfo">
+                    <h2>Virág Éva</h2>
+                    <p class="role">✨ Körmös Szépségápolás</p>
+                    
+                    <div class="rating">
+                        <span class="stars-pastel">★★★★★</span>
+                        <span>4.98 (312 értékelés)</span>
+                    </div>
+                    
+                    <p class="bio">
+                        Üdvözöllek szépségszalonom! Géllac, akrilnémet, design körömmel foglalkozom. Pasztell színek, virágos minták, és prémium termékek.
+                    </p>
+                    
+                    <div class="contact">
+                        📧 virag@pastellove.hu<br>
+                        📞 +36 20 543 2109<br>
+                        📍 Budapest, Erzsébetváros<br>
+                        ⏰ H-V: 10:00-20:00
+                    </div>
+                </div>
+            </div>
+            
+            <div class="controls-pastel">
+                <div class="control-pastel">
+                    <label>Betű</label>
+                    <select id="pastelFont" onchange="updatePastelStyle()">
+                        <option>Arial</option>
+                        <option>Georgia</option>
+                        <option>Verdana</option>
+                    </select>
+                </div>
+                <div class="control-pastel">
+                    <label>Méret</label>
+                    <input type="number" id="pastelSize" value="15" min="11" max="18" onchange="updatePastelStyle()">
+                </div>
+                <div class="control-pastel">
+                    <label>Szín</label>
+                    <input type="color" id="pastelColor" value="#4b5563" onchange="updatePastelStyle()">
+                </div>
+            </div>
+            
+            <div class="booking-pastel">
+                <div class="card-pastel">
+                    <div class="card-title-pastel">📅 Naptár</div>
+                    
+                    <div class="cal-nav-pastel">
+                        <button onclick="pastelPrevMonth()">← Előző</button>
+                        <span id="pastelMonth">2026. július</span>
+                        <button onclick="pastelNextMonth()">Következő →</button>
+                    </div>
+                    
+                    <div class="weekdays-pastel">
+                        <div class="weekday-pastel">H</div>
+                        <div class="weekday-pastel">K</div>
+                        <div class="weekday-pastel">Sz</div>
+                        <div class="weekday-pastel">Cs</div>
+                        <div class="weekday-pastel">P</div>
+                        <div class="weekday-pastel">Sz</div>
+                        <div class="weekday-pastel">V</div>
+                    </div>
+                    
+                    <div class="days-pastel" id="pastelDays"></div>
+                </div>
+                
+                <div class="card-pastel">
+                    <div class="card-title-pastel">🕐 Szabad Csatok</div>
+                    
+                    <div class="times-pastel" id="pastelTimes"></div>
+                    
+                    <button class="book-btn-pastel" onclick="pastelBook()">Foglalás</button>
+                    
+                    <div class="card-title-pastel" style="margin-top: 30px;">📋 Foglalások</div>
+                    <div class="bookings-pastel" id="pastelBookings"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let pastelDate = new Date(2026, 6, 6);
+        let pastelSelDate = null;
+        let pastelSelTime = null;
+        let pastelBooks = [
+            { date: '2026-07-08', time: '14:00', name: 'Sára Zs.' },
+            { date: '2026-07-09', time: '11:30', name: 'Katalin M.' },
+            { date: '2026-07-10', time: '16:00', name: 'Zsuzsanna P.' },
+        ];
+        
+        function updatePastelStyle() {
+            const info = document.getElementById('pastelInfo');
+            info.style.fontFamily = document.getElementById('pastelFont').value;
+            info.style.fontSize = document.getElementById('pastelSize').value + 'px';
+            info.style.color = document.getElementById('pastelColor').value;
+        }
+        
+        function pastelGenCal() {
+            const y = pastelDate.getFullYear();
+            const m = pastelDate.getMonth();
+            const fd = new Date(y, m, 1).getDay();
+            const dc = new Date(y, m + 1, 0).getDate();
+            
+            document.getElementById('pastelMonth').textContent = 
+                pastelDate.toLocaleDateString('hu-HU', { year: 'numeric', month: 'long' });
+            
+            const grid = document.getElementById('pastelDays');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < fd; i++) {
+                grid.appendChild(document.createElement('div'));
+            }
+            
+            for (let d = 1; d <= dc; d++) {
+                const de = document.createElement('div');
+                de.className = 'day-pastel';
+                de.textContent = d;
+                
+                const ds = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                
+                if (new Date(y, m, d) < new Date(2026, 6, 6)) {
+                    de.classList.add('disabled');
+                } else if (pastelBooks.some(b => b.date === ds)) {
+                    de.classList.add('booked');
+                } else {
+                    de.addEventListener('click', () => {
+                        document.querySelectorAll('.day-pastel.selected').forEach(e => e.classList.remove('selected'));
+                        de.classList.add('selected');
+                        pastelSelDate = ds;
+                        pastelGenTimes();
+                    });
+                }
+                
+                grid.appendChild(de);
+            }
+        }
+        
+        function pastelGenTimes() {
+            const times = ['10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00'];
+            const cont = document.getElementById('pastelTimes');
+            cont.innerHTML = '';
+            
+            times.forEach(t => {
+                const sl = document.createElement('div');
+                sl.className = 'time-pastel';
+                sl.textContent = t;
+                
+                const isB = pastelBooks.some(b => b.date === pastelSelDate && b.time === t);
+                
+                if (isB) {
+                    sl.classList.add('booked');
+                } else {
+                    sl.addEventListener('click', () => {
+                        document.querySelectorAll('.time-pastel.selected').forEach(e => e.classList.remove('selected'));
+                        sl.classList.add('selected');
+                        pastelSelTime = t;
+                    });
+                }
+                
+                cont.appendChild(sl);
+            });
+        }
+        
+        function pastelBook() {
+            if (!pastelSelDate || !pastelSelTime) {
+                alert('Válassz dátumot és időpontot!');
+                return;
+            }
+            pastelBooks.push({ date: pastelSelDate, time: pastelSelTime, name: 'Új vendég' });
+            pastelGenBooks();
+            pastelGenCal();
+            pastelGenTimes();
+        }
+        
+        function pastelGenBooks() {
+            const lst = document.getElementById('pastelBookings');
+            lst.innerHTML = '';
+            
+            pastelBooks
+                .sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`))
+                .forEach((b, i) => {
+                    const it = document.createElement('div');
+                    it.className = 'booking-item-pastel';
+                    it.innerHTML = `
+                        <div class="booking-info-pastel">
+                            <div class="booking-name-pastel">${b.name}</div>
+                            <div class="booking-time-pastel">${b.date} ${b.time}</div>
+                        </div>
+                        <div class="booking-actions-pastel">
+                            <button class="btn-pastel btn-edit-pastel" onclick="pastelEdit(${i})">Szerk.</button>
+                            <button class="btn-pastel btn-delete-pastel" onclick="pastelDelete(${i})">Törlés</button>
+                        </div>
+                    `;
+                    lst.appendChild(it);
+                });
+        }
+        
+        function pastelEdit(i) {
+            const n = prompt('Vendég neve:', pastelBooks[i].name);
+            if (n) {
+                pastelBooks[i].name = n;
+                pastelGenBooks();
+            }
+        }
+        
+        function pastelDelete(i) {
+            if (confirm('Törlöd?')) {
+                pastelBooks.splice(i, 1);
+                pastelGenBooks();
+                pastelGenCal();
+            }
+        }
+        
+        function pastelPrevMonth() {
+            pastelDate.setMonth(pastelDate.getMonth() - 1);
+            pastelGenCal();
+        }
+        
+        function pastelNextMonth() {
+            pastelDate.setMonth(pastelDate.getMonth() + 1);
+            pastelGenCal();
+        }
+        
+        pastelGenCal();
+        pastelGenTimes();
+        pastelGenBooks();
+    </script>
+</body>
+</html>

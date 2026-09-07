@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Loloit – Piactér"
+version = "1.0.0"
+id = "artifacts/loloit"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22475
+
+[services.development]
+run = "pnpm --filter @workspace/loloit run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/loloit", "run", "build" ]
+publicDir = "artifacts/loloit/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22475"
+BASE_PATH = "/"

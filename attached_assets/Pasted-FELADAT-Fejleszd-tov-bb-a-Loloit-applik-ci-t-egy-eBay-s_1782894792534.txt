@@ -1,0 +1,71 @@
+FELADAT: Fejleszd tovább a Loloit applikációt egy eBay-szerű aukciós rendszerrel.
+
+JELENLEGI FUNKCIÓ:
+- Piactér: fenntartható termékek direkt eladása
+
+ÚJ FUNKCIÓ - AUKCIÓS RÉSZ:
+- Termékaukció aukciós funkcióval
+- Licit-alapú vásárlás
+- Alkudozási lehetőség
+- Valós idejű árverés
+
+TECHNIKAI KÖVETELMÉNYEK:
+
+1. AUKCIÓS MODUL
+   - Aukció létrehozása (kezdőár, végzési idő, min. licit-emelés)
+   - Licit-történet (ki, mikor, mennyiért)
+   - Valós idejű notifikáció (új licit érkezése)
+   - Aukció vége - automatikus nyertes kijelölése
+   - Aukció meghosszabbítása (ha az utolsó percben jön licit)
+
+2. ALKUDOZÁSI MODUL
+   - "Ajánlatot tesz" gomb (vevő által)
+   - Ajánlat-oda-vissza (eladó fogadja/elutasítja/újra ajánlatot tesz)
+   - Üzenetváltás az alkudozás során
+   - Ajánlat lejárati ideje (pl. 48 óra)
+   - Elfogadott ajánlat = egyezség
+
+3. TERMÉK TÍPUSOK
+   - DIREKT (Loloit piactéren most elérhető)
+   - AUKCIÓBAN (időkorlát alatt licitelhet)
+   - ALKUDOZHATÓ (eladó nyitott az ajánlatokra)
+
+4. FELHASZNÁLÓI FELÜLET
+   - Szűrés: Direkt vásárlás / Aukcióban / Alkudozható
+   - Aukció számláló (hátralévő idő)
+   - Licit-gomb (Enter your bid)
+   - Alkudozás-gomb (Make an offer)
+   - Licit-történet nyilvánossá tétele
+
+5. BIZTONSÁG & EREDMÉNYEK
+   - Tranzakció csak alkudozás után történhet
+   - Fizetési hitelesítés
+   - Nyertes értesítése
+   - Visszalépés lehetősége (max 24 óra, jutalék levonás)
+   - Eladó-vevő értékelés (aukcióhoz is)
+
+6. JELLEMZŐK
+   - Aukcióban induló terméknél: min. 2 licit szükséges az érvényességhez
+   - Alkudozásnál: max. 3 körben lehet tárgyalni, majd véglegesíteni kell
+   - Fenntarthatóság-bónusz: fenntartható termék = alacsonyabb jutalék
+
+DESIGN SZEMPONTOK:
+- Zöld-szürke-fehér paletta (fenntarthatóság)
+- Aukcióban: narancssárga highlight (sürgősség)
+- Alkudozásban: sárga highlight (tárgyalás)
+- Mobil-first (iOS/Android)
+
+CÉLJA:
+- Több interakció a felhasználók között
+- Közösségi aspektus (alkudozás = személyes kapcsolat)
+- Alacsonyabb árakon fenntartható termékek = több vásárló
+- Eladó számára: nagyobb értékesítési lehetőség
+
+MEGNEVEZÉS:
+- Aukcióban: "Loloit Live Bid"
+- Alkudozásban: "Loloit Deal" vagy "Loloit Negotiate"
+
+PRIORITÁS:
+1. Aukciómodul (alapvető)
+2. Alkudozási modul (kiegészítés)
+3. Notifikáció-rendszer (támogatás)

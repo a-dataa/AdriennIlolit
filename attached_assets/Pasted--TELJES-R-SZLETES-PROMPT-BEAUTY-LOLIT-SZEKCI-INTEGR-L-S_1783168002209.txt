@@ -1,0 +1,1428 @@
+🌸 TELJES RÉSZLETES PROMPT – BEAUTY LOLIT SZEKCIÓ INTEGRÁLÁSA
+⚠️ ALAPVETŐ SZABÁLYOK
+A MEGLÉVŐ LOLIT PROJEKTET HASZNÁLD! – Az alkalmazást bővítsd, NE írj felül semmit
+A BEAUTY szekció egy NEGYEDIK főkategória a "Használt cikkek", "Elektronikai", "Ruházat" mellett
+Szeparált rendszer, de egységes adatbázis – Beauty szolgáltatók és termékek ugyanabban az adatbázisban
+SEHOL NE SZEREPELJEN A "REPLIT" SZÓ – sem az appban, sem a weboldalon
+A meglévő dizájn, színek és UX követelmények maradjanak – fehér háttér, zöld akcentus (#00B874), letisztult UI
+🎯 BEAUTY LOLIT – TELJES SPECIFIKÁCIÓ
+1. 📊 ADATBÁZIS STRUKTÚRA – TELJES SÉMA
+Új táblák a Beauty szekció számára:
+sql
+-- 1. Beauty Services (szolgáltatások típusa)
+CREATE TABLE IF NOT EXISTS beauty_services (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  name TEXT NOT NULL, -- "Manikűr", "Pedikűr", "Szempilla", "Arckezelés"
+  category TEXT NOT NULL, -- "nails", "hair", "makeup", "skin", "massage", "beauty"
+  description TEXT,
+  icon TEXT, -- emoji vagy URL
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 2. Beauty Providers (szépségszakik profilja)
+CREATE TABLE IF NOT EXISTS beauty_providers (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE UNIQUE,
+  display_name TEXT NOT NULL, -- A becenév
+  bio TEXT, -- Bemutatkozás
+  profile_image TEXT, -- Profilkép URL
+  
+  -- Szolgáltatások és árak
+  services TEXT[] DEFAULT '{}', -- JSON: [{"service_id": "...", "name": "Manikűr", "price": 5000}]
+  
+  -- Hely
+  region TEXT NOT NULL, -- "Budapest", "Debrecen", stb.
+  county TEXT, -- "VII. kerület", "Külső Pesti"
+  address TEXT, -- Utca, házszám (opcionális, biztonságilag kezel)
+  gps_lat DECIMAL(10, 8),
+  gps_lng DECIMAL(11, 8),
+  
+  -- Értékek és teljesítmény
+  rating DECIMAL(3, 2) DEFAULT 0.0, -- 0-5
+  total_reviews INT DEFAULT 0,
+  completed_bookings INT DEFAULT 0,
+  
+  -- Elérhetőség
+  phone TEXT, -- Opcionális, biztonságilag kezel
+  instagram_handle TEXT,
+  website_url TEXT,
+  
+  -- Státusz
+  is_verified BOOLEAN DEFAULT false, -- Admin által ellenőrzött
+  is_active BOOLEAN DEFAULT true,
+  
+  -- Admin & moderáció
+  verification_date TIMESTAMP,
+  ban_reason TEXT,
+  
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 3. Beauty Service Offerings (konkrét szolgáltatások az adott szépségszakitól)
+CREATE TABLE IF NOT EXISTS beauty_service_offerings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider_id UUID REFERENCES beauty_providers(id) ON DELETE CASCADE,
+  service_type TEXT NOT NULL, -- "manikur", "pedikur", "szempilla", stb.
+  service_name TEXT NOT NULL, -- "Gépi manikűr", "Gél lakk manikűr"
+  description TEXT,
+  price INT NOT NULL, -- Forintban
+  duration_minutes INT DEFAULT 30,
+  is_available BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 4. Beauty Portfolio (fotók a szépségszakitól)
+CREATE TABLE IF NOT EXISTS beauty_portfolio (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider_id UUID REFERENCES beauty_providers(id) ON DELETE CASCADE,
+  image_url TEXT NOT NULL,
+  service_type TEXT, -- "nails", "hair", stb.
+  title TEXT,
+  description TEXT,
+  sort_order INT DEFAULT 0,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 5. Beauty Bookings (foglalások)
+CREATE TABLE IF NOT EXISTS beauty_bookings (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider_id UUID REFERENCES beauty_providers(id) ON DELETE CASCADE,
+  customer_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  service_offering_id UUID REFERENCES beauty_service_offerings(id) ON DELETE CASCADE,
+  
+  booking_date DATE NOT NULL,
+  booking_time TIME NOT NULL,
+  duration_minutes INT,
+  
+  status TEXT DEFAULT 'PENDING' CHECK (status IN (
+    'PENDING',        -- Vevő által foglalt, szépségszakra vár
+    'CONFIRMED',      -- Szépségszaki megerősített
+    'REJECTED',       -- Szépségszaki elutasította
+    'CANCELLED',      -- Vevő vagy szépségszaki visszamondta
+    'COMPLETED',      -- Szolgáltatás lezárva
+    'NO_SHOW'         -- Vevő nem jelent meg
+  )),
+  
+  customer_notes TEXT,
+  provider_notes TEXT,
+  
+  total_price INT,
+  payment_status TEXT DEFAULT 'UNPAID' CHECK (payment_status IN ('UNPAID', 'PAID', 'REFUNDED')),
+  
+  reminder_sent_at TIMESTAMP,
+  
+  created_at TIMESTAMP DEFAULT NOW(),
+  confirmed_at TIMESTAMP,
+  cancelled_at TIMESTAMP,
+  completed_at TIMESTAMP,
+  expires_at TIMESTAMP, -- 48 óra múlva automatikus törlés, ha nincs megerősítés
+  
+  UNIQUE(provider_id, booking_date, booking_time)
+);
+
+-- 6. Beauty Time Slots (szépségszaki nyitvatartási idők és foglalási sávok)
+CREATE TABLE IF NOT EXISTS beauty_time_slots (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider_id UUID REFERENCES beauty_providers(id) ON DELETE CASCADE,
+  
+  day_of_week INT, -- 1-7 (Hétfő-Vasárnap), vagy NULL = egyedi nap
+  date DATE,
+  
+  start_time TIME NOT NULL,
+  end_time TIME NOT NULL,
+  
+  is_available BOOLEAN DEFAULT true,
+  
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 7. Beauty Reviews & Ratings (értékelések)
+CREATE TABLE IF NOT EXISTS beauty_reviews (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider_id UUID REFERENCES beauty_providers(id) ON DELETE CASCADE,
+  customer_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  booking_id UUID REFERENCES beauty_bookings(id) ON DELETE CASCADE,
+  
+  rating INT NOT NULL CHECK (rating >= 1 AND rating <= 5),
+  review_text TEXT,
+  
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 8. Beauty Favorites (kedvenc szépségszakik)
+CREATE TABLE IF NOT EXISTS beauty_favorites (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  provider_id UUID REFERENCES beauty_providers(id) ON DELETE CASCADE,
+  created_at TIMESTAMP DEFAULT NOW(),
+  UNIQUE(user_id, provider_id)
+);
+
+-- 9. Beauty Watch Alerts (szépségszaki hirdetésfigyelő)
+CREATE TABLE IF NOT EXISTS beauty_watch_alerts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+  
+  service_type TEXT, -- "manikur", "pedikur", stb.
+  region TEXT,
+  county TEXT,
+  max_price INT,
+  
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 10. Beauty Promotions (Beauty szépségszakik kiemelése - "Beauty Top")
+CREATE TABLE IF NOT EXISTS beauty_promotions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  provider_id UUID REFERENCES beauty_providers(id) ON DELETE CASCADE,
+  
+  start_date TIMESTAMP NOT NULL,
+  end_date TIMESTAMP NOT NULL,
+  
+  days INT NOT NULL, -- 1 vagy 7
+  total_price INT NOT NULL,
+  
+  is_active BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+2. 🎨 FELHASZNÁLÓI FELÜLET – BEAUTY LOLIT SZEKCIÓ
+2.1 Navigáció – Új TAB a főoldalon
+Az app fő navigációjában (alsó sáv) egy új tab:
+
+┌─────────────────────────────────┐
+│ 🏠  🔍  ➕  💬  👤   ✨ BEAUTY  │ ← Új tab
+└─────────────────────────────────┘
+"✨ BEAUTY" tab – új szekció a Lolit appban
+
+2.2 Beauty Főoldal (Feed)
+less
+┌─────────────────────────────────┐
+│ ✨ Beauty Lolit                 │
+├─────────────────────────────────┤
+│ [Keresés: "Manikűrös"...]       │
+├─────────────────────────────────┤
+│ Szűrés:                         │
+│ • Szolgáltatás ▼ (Manikűr, ... )│
+│ • Hely ▼ (Budapest, Debrecen...) │
+│ • Árintervallum ▼               │
+│ • Távolság: 0-50 km ▼           │
+├─────────────────────────────────┤
+│  ┌──────────────────────────┐  │
+│  │ 💅 Szepes Tamas         │  │
+│  │ ★★★★★ 4.9 (156 értékelés)  │
+│  │ Manikűr: 5.000 Ft       │  │
+│  │ Budapest, VII. ker.     │  │
+│  │ [Profil megtekintése]   │  │
+│  │ [Foglalj nálam] ▶       │  │
+│  └──────────────────────────┘  │
+│                                │
+│  ┌──────────────────────────┐  │
+│  │ 💇‍♀️ Beauty Dorina        │  │
+│  │ ★★★★☆ 4.3 (89 értékelés) │  │
+│  │ Hajvágás: 8.000 Ft      │  │
+│  │ Budapest, VI. ker.      │  │
+│  │ [Profil megtekintése]   │  │
+│  │ [Foglalj nálam] ▶       │  │
+│  └──────────────────────────┘  │
+│                                │
+│ ... további szépségszakik ...  │
+└─────────────────────────────────┘
+2.3 Beauty Keresés & Szűrés
+URL: /beauty/search
+
+less
+┌─────────────────────────────────┐
+│ ← [Keresés]                     │
+├─────────────────────────────────┤
+│ Keresési szűrők:                │
+│                                 │
+│ 🔍 Szolgáltatás keresése:       │
+│ ┌─────────────────────────────┐ │
+│ │ □ Manikűr                   │ │
+│ │ □ Pedikűr                   │ │
+│ │ □ Szempilla                 │ │
+│ │ □ Arckezelés                │ │
+│ │ □ Fodrász                   │ │
+│ │ □ Masszázs                  │ │
+│ │ □ Tatuálás                  │ │
+│ └─────────────────────────────┘ │
+│                                 │
+│ 📍 Hely:                        │
+│ [Város keresése...] (autocomplete)│
+│ ▼ Budapest                      │
+│   ☐ I. kerület                  │
+│   ☐ II. kerület                 │
+│   ☑ VII. kerület                │
+│   ☐ VIII. kerület               │
+│                                 │
+│ 💰 Árinterva llum (Ft):         │
+│ Min: [1000____] Max: [50000__]  │
+│                                 │
+│ 📏 Távolság (km):               │
+│ [◯─────●──────] 25 km          │
+│                                 │
+│ ⭐ Minimális csillagok:         │
+│ ★★★★☆ 4+ (vagy: Összes)        │
+│                                 │
+│ [SZŰRÉS ALKALMAZÁSA]            │
+│                                 │
+│ 🔔 Értesítést szeretnél?        │
+│ [Hirdetésfigyelő beállítása ✓]  │
+└─────────────────────────────────┘
+2.4 Beauty Szolgáltató Profil (App verzió)
+URL: /beauty/profile/{provider-id}
+
+less
+┌─────────────────────────────────┐
+│ ← [Szepes Tamas] ♥ (kedvenc)    │
+├─────────────────────────────────┤
+│  ┌─────────────────────────┐   │
+│  │      [PROFILKÉP]        │   │
+│  │     Szepes Tamas        │   │
+│  │   ★★★★★ 4.9 (156)       │   │
+│  │ Manikűrös | Budapest     │   │
+│  │ VII. kerület            │   │
+│  │ 📍 2.3 km távolságra     │   │
+│  │ ⏱️ 2-3 nap múlva         │   │
+│  │ ✓ Igazolt szépségszaki  │   │
+│  └─────────────────────────┘   │
+│                                 │
+│ 📝 Bemutatkozás:                │
+│ "10 éves tapasztalat, különleges│
+│ technikák, kedvező árak!"       │
+│                                 │
+│ 🔗 Instagram: @tamas_nails_art  │
+│ 🌐 Weboldal: tamas-szepites.hu  │
+│                                 │
+├─────────────────────────────────┤
+│ 💅 SZOLGÁLTATÁSAI:              │
+├─────────────────────────────────┤
+│ • Gépi manikűr - 5.000 Ft (30 p) │
+│ • Gél lakk manikűr - 7.000 Ft   │
+│ • Köröm hosszabbítás - 8.000 Ft │
+│ • Pedikűr - 6.000 Ft            │
+│                                 │
+├─────────────────────────────────┤
+│ 🖼️ PORTFOLIO:                    │
+│ [Kép1] [Kép2] [Kép3] [Kép4]    │
+│ Csúsztatható galléria           │
+│                                 │
+├─────────────────────────────────┤
+│ ⭐ ÉRTÉKELÉSEK (156):            │
+│ ★★★★★ "Szuper munka!" - Anna   │
+│ ★★★★★ "Nagyon szép!" - Petra   │
+│ ★★★★☆ "Ajánlom!" - Zita        │
+│ [Összes értékelés megtekintése] │
+│                                 │
+├─────────────────────────────────┤
+│ [FOGLALJ NÁLAM] (zöld gomb)     │
+│ ► Weboldalra továbbítás         │
+└─────────────────────────────────┘
+2.5 Szépségszaki Regisztráció (Új szépségszaki)
+URL: /beauty/register
+
+less
+┌─────────────────────────────────┐
+│ 💅 Szépségszakiként regisztráció│
+├─────────────────────────────────┤
+│ "Szeretnél pénzt keresni?"      │
+│ "Regisztrálj szépségszakiként"  │
+├─────────────────────────────────┤
+│ ALAPADATOK:                     │
+│                                 │
+│ 📝 Bemutatkozás:                │
+│ ┌─────────────────────────────┐ │
+│ │ Írd le magadat, tapasztalat,│ │
+│ │ specialitások...            │ │
+│ │ (max 500 karakter)          │ │
+│ │ [___________________         │ ││ │  ___________________         │ ││ │  ___________________]        │ │
+│ └─────────────────────────────┘ │
+│                                 │
+│ 📸 Profilkép:                   │
+│ [Kép feltöltés] vagy [Kamera]   │
+│                                 │
+│ 🔗 Közösségi média (opcionális):│
+│ Instagram: [@tamas_nails_art]   │
+│ Weboldal: [https://...]         │
+│                                 │
+│ 📍 HELY:                        │
+│                                 │
+│ Város: [Budapest ▼]             │
+│ Kerület/Város: [VII. kerület ▼] │
+│                                 │
+│ Cím (opcionális):               │
+│ ⚠️ Figyelmeztetés:              │
+│ "Ne add meg a pontos címed!     │
+│ A foglaláskor közvetlenül       │
+│ kommunikáltok az ügyféllel."    │
+│                                 │
+│ 📞 Telefonszám (opcionális):    │
+│ ⚠️ "Csak az igazoláshoz"        │
+│                                 │
+│ 💰 SZOLGÁLTATÁSOK:              │
+│ [+ Új szolgáltatás hozzáadása]  │
+│                                 │
+│ Szolgáltatás neve: [Manikűr   ] │
+│ Ár (Ft): [5000___]              │
+│ Időtartam (perc): [30___]       │
+│ [✓ Mentés]                      │
+│                                 │
+│ [REGISZTRÁCIÓ BEFEJEZÉSE]       │
+└─────────────────────────────────┘
+2.6 Szépségszaki Dashboard/Profil
+URL: /beauty/dashboard vagy /profile (szépségszaki nézet)
+
+less
+┌─────────────────────────────────┐
+│ 💅 Szepes Tamas - Dashboard     │
+├─────────────────────────────────┤
+│ 📊 STATISZTIKA:                 │
+│ • Összes foglalás: 342          │
+│ • Befejezett: 326               │
+│ • Értékelés: ★★★★★ 4.9         │
+│ • Ezt a hónapot: 24 foglalás    │
+│                                 │
+├─────────────────────────────────┤
+│ 🔔 FÜGGŐBEN LÉVŐ FOGLALÁSOK:    │
+│ ┌─────────────────────────────┐ │
+│ │ Petra - Gépi manikűr        │ │
+│ │ 2026-07-15 | 14:00          │ │
+│ │ [Megerősít] [Elutasít]      │ │
+│ └─────────────────────────────┘ │
+│                                 │
+├─────────────────────────────────┤
+│ 📅 FOGLALÁSOK (jövő 7 nap):     │
+│ Hétfő:    14:00 (Petra)         │
+│ Kedd:     10:00, 15:00          │
+│ Szerda:   szabad                │
+│ Csütörtök: 11:00, 16:00         │
+│ Péntek:   13:00                 │
+│                                 │
+│ [Nyitvatartás szerkesztése]     │
+│ [Szabadnap beállítása]          │
+│                                 │
+├─────────────────────────────────┤
+│ ⭐ ÉRTÉKELÉSEK (4.9 ★):         │
+│ ★★★★★ "Rendkívül szép!" - Anna │
+│ ★★★★☆ "Jó munka!" - Petra      │
+│                                 │
+├─────────────────────────────────┤
+│ 💰 BEVÉTELEK:                   │
+│ Július: 185.000 Ft              │
+│ Június: 142.000 Ft              │
+│                                 │
+├─────────────────────────────────┤
+│ [Profil szerkesztése]           │
+│ [Portfolio kezelése]            │
+│ [Szolgáltatások szerkesztése]   │
+│ [Beauty Top (kiemelés)]         │
+│ [GYIK]                          │
+│ [Beállítások]                   │
+└─────────────────────────────────┘
+2.7 Foglalás Weboldal Nézet (WebApp)
+URL: weboldalad.hu/booking/{provider-id} vagy weboldalad.hu/beauty/book/{provider-id}
+
+Ez a rész a weboldal oldali megvalósítás!
+
+markdown
+┌──────────────────────────────────────┐
+│ 💅 Foglalj nálam: Szepes Tamas      │
+├──────────────────────────────────────┤
+│                                      │
+│ LÉPÉS 1: SZOLGÁLTATÁS KIVÁLASZTÁSA  │
+│                                      │
+│ Szolgáltatás:                        │
+│ ○ Gépi manikűr - 5.000 Ft (30 p)    │
+│ ○ Gél lakk manikűr - 7.000 Ft (45 p)│
+│ ○ Köröm hosszabbítás - 8.000 Ft      │
+│ ● Pedikűr - 6.000 Ft (45 p)          │
+│                                      │
+├──────────────────────────────────────┤
+│ LÉPÉS 2: IDŐPONT KIVÁLASZTÁSA        │
+│                                      │
+│ Naptár (FullCalendar):               │
+│ ┌──────────────────────────────────┐ │
+│ │ Július 2026                      │ │
+│ │ H  K  Sz Cs P  Szo V             │ │
+│ │             1  2  3              │ │
+│ │ 4  5  6  7  8  9  10             │ │
+│ │ 11 12 13 14 15◉ 17              │ │
+│ │ ✗✗ ✗✗ ✗✗                        │ │
+│ │ 18 19 20 21 22 23 24             │ │
+│ │                                  │ │
+│ │ ◉ = Kiválasztott nap             │ │
+│ │ ✗ = Szabad nap nincsen           │ │
+│ │ ✓ = Van szabad idő               │ │
+│ └──────────────────────────────────┘ │
+│                                      │
+│ Válassz időpontot: 2026-07-15       │
+│                                      │
+│ Elérhető időpontok:                  │
+│ ○ 10:00 - 10:45                     │
+│ ○ 11:00 - 11:45                     │
+│ ● 14:00 - 14:45  ← Kiválasztva      │
+│ ○ 15:00 - 15:45                     │
+│ ○ 16:30 - 17:15                     │
+│                                      │
+├──────────────────────────────────────┤
+│ LÉPÉS 3: MEGJEGYZÉSEK (OPCIONÁLIS)   │
+│                                      │
+│ Megjegyzés az eladónak:              │
+│ ┌──────────────────────────────────┐ │
+│ │ pl. allergia, preferencia, stb.  │ │
+│ │ [__________________________      │ │
+│ │  __________________________]     │ │
+│ └──────────────────────────────────┘ │
+│                                      │
+├──────────────────────────────────────┤
+│ LÉPÉS 4: ÖSSZEGZÉS                   │
+│                                      │
+│ Pedikűr              6.000 Ft        │
+│ Időpont: 2026-07-15 14:00           │
+│ Szépségszaki: Szepes Tamas          │
+│                                      │
+│ Összesen: 6.000 Ft                   │
+│                                      │
+│ [FOGLALÁS LÉTREHOZÁSA]               │
+│ (Zöld gomb)                          │
+│                                      │
+│ ⚠️ "Foglalásod függőben lesz,        │
+│ amíg Tamas meg nem erősíti!"         │
+│                                      │
+│ 🔔 Email értesítést fogsz kapni     │
+│ az erősítésről (vagy elutasításról)  │
+│                                      │
+└──────────────────────────────────────┘
+2.8 Foglalás Státusz (App & Web)
+objectivec
+Foglalás létrehozása után: PENDING (Függőben)
+    ↓
+Szépségszaki megerősít: CONFIRMED (Megerősítve)
+    vagy
+Szépségszaki elutasít: REJECTED (Elutasítva)
+    vagy
+Felhasználó visszamondja: CANCELLED (Visszamondva)
+    vagy
+48 óra múlva: EXPIRED/CANCELLED (Automatikus törlés)
+    ↓
+Foglalás napja: COMPLETED (Teljesítve) vagy NO_SHOW (Nem jelent meg)
+    ↓
+Értékelés lehetőség
+3. 🔄 FOGLALÁSI RENDSZER SZERVER-OLDALI LOGIKA
+3.1 Foglalás Létrehozása
+typescript
+// POST /api/beauty/bookings
+// Szerver oldali logika
+
+async function createBooking(req, res) {
+  const {
+    provider_id,
+    service_offering_id,
+    booking_date,
+    booking_time,
+    customer_notes
+  } = req.body
+  const customer_id = req.user.id
+
+  // 1. Ellenőrizni, hogy az időpont szabad-e
+  const existingBooking = await db.query(
+    `SELECT * FROM beauty_bookings 
+     WHERE provider_id = $1 
+     AND booking_date = $2 
+     AND booking_time = $3 
+     AND status IN ('PENDING', 'CONFIRMED')`
+    , [provider_id, booking_date, booking_time]
+  )
+
+  if (existingBooking.rows.length > 0) {
+    return res.status(409).json({ error: 'Az időpont már foglalt' })
+  }
+
+  // 2. Szervezet ár lekérése
+  const serviceOffering = await db.query(
+    `SELECT * FROM beauty_service_offerings WHERE id = $1`,
+    [service_offering_id]
+  )
+  
+  const price = serviceOffering.rows[0].price
+  const duration = serviceOffering.rows[0].duration_minutes
+
+  // 3. Foglalás létrehozása PENDING státusszal
+  const booking = await db.query(
+    `INSERT INTO beauty_bookings 
+     (provider_id, customer_id, service_offering_id, booking_date, booking_time, duration_minutes, customer_notes, total_price, status, expires_at)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'PENDING', NOW() + INTERVAL '48 hours')
+     RETURNING *`,
+    [provider_id, customer_id, service_offering_id, booking_date, booking_time, duration, customer_notes, price]
+  )
+
+  // 4. Email értesítés a szépségszakinak
+  await sendEmail({
+    to: provider.email,
+    subject: `Új foglalás: ${serviceOffering.rows[0].service_name} - ${customer_name}`,
+    template: 'new_booking_provider',
+    data: {
+      customer_name,
+      service_name: serviceOffering.rows[0].service_name,
+      booking_date,
+      booking_time,
+      price,
+      dashboard_link: `weboldalad.hu/provider/bookings/${booking.rows[0].id}`
+    }
+  })
+
+  // 5. Push notification a szépségszakinak (app)
+  await sendPushNotification({
+    user_id: provider_id,
+    title: `Új foglalás: ${serviceOffering.rows[0].service_name}`,
+    body: `${customer_name} foglalt ${booking_date} ${booking_time}-kor`,
+    link: `/beauty/bookings/${booking.rows[0].id}`
+  })
+
+  // 6. Email értesítés a vevőnek
+  await sendEmail({
+    to: customer_email,
+    subject: 'Foglalásod sikeresen létrehozva!',
+    template: 'booking_created_customer',
+    data: {
+      service_name: serviceOffering.rows[0].service_name,
+      provider_name,
+      booking_date,
+      booking_time,
+      price,
+      expires_at: new Date(Date.now() + 48 * 60 * 60 * 1000)
+    }
+  })
+
+  return res.json({
+    success: true,
+    booking: booking.rows[0],
+    message: 'Foglalásod függőben van! Megerősítésre vár.'
+  })
+}
+3.2 Foglalás Megerősítése (Szépségszaki oldaláról)
+typescript
+// POST /api/beauty/bookings/:id/confirm
+// Szépségszaki megerősíti a foglalást
+
+async function confirmBooking(req, res) {
+  const booking_id = req.params.id
+  const provider_id = req.user.id
+
+  // 1. Szépségszakitól származik-e?
+  const booking = await db.query(
+    `SELECT * FROM beauty_bookings WHERE id = $1`,
+    [booking_id]
+  )
+
+  if (booking.rows[0].provider_id !== provider_id) {
+    return res.status(403).json({ error: 'Nincs jogod ezt a foglalást megerősíteni' })
+  }
+
+  if (booking.rows[0].status !== 'PENDING') {
+    return res.status(400).json({ error: 'Ez a foglalás már nem függőben van' })
+  }
+
+  // 2. Foglalás státuszának frissítése
+  const updated = await db.query(
+    `UPDATE beauty_bookings 
+     SET status = 'CONFIRMED', confirmed_at = NOW()
+     WHERE id = $1
+     RETURNING *`,
+    [booking_id]
+  )
+
+  // 3. Email értesítés a vevőnek
+  await sendEmail({
+    to: customer_email,
+    subject: `✅ Foglalásod megerősítve: ${provider_name}`,
+    template: 'booking_confirmed',
+    data: {
+      service_name: serviceOffering.service_name,
+      booking_date: updated.rows[0].booking_date,
+      booking_time: updated.rows[0].booking_time,
+      provider_name,
+      calendar_link: `calendar://...` // Naptár hozzáadáshoz
+    }
+  })
+
+  // 4. Push notification a vevőnek (app)
+  await sendPushNotification({
+    user_id: booking.rows[0].customer_id,
+    title: `✅ Foglalásod megerősítve!`,
+    body: `${provider_name} megerősítette a foglalásod ${updated.rows[0].booking_date} ${updated.rows[0].booking_time}-kor`,
+    link: `/beauty/bookings/${booking_id}`
+  })
+
+  return res.json({
+    success: true,
+    message: 'Foglalás megerősítve!'
+  })
+}
+3.3 Foglalás Elutasítása
+typescript
+// POST /api/beauty/bookings/:id/reject
+// Szépségszaki elutasítja a foglalást
+
+async function rejectBooking(req, res) {
+  const { reason } = req.body
+  const booking_id = req.params.id
+  const provider_id = req.user.id
+
+  const booking = await db.query(
+    `UPDATE beauty_bookings 
+     SET status = 'REJECTED', provider_notes = $1
+     WHERE id = $2 AND provider_id = $3
+     RETURNING *`,
+    [reason, booking_id, provider_id]
+  )
+
+  // Email a vevőnek
+  await sendEmail({
+    to: customer_email,
+    subject: '❌ Foglalásod elutasítva',
+    template: 'booking_rejected',
+    data: {
+      provider_name,
+      reason,
+      rebook_link: `/beauty/profile/${provider_id}` // Vissza a szépségszakihoz
+    }
+  })
+
+  // Push notification
+  await sendPushNotification({
+    user_id: booking.rows[0].customer_id,
+    title: '❌ Foglalásod elutasítva',
+    body: `${provider_name} elutasította a foglalásod. Indok: ${reason}`,
+    link: `/beauty/bookings/${booking_id}`
+  })
+
+  return res.json({ success: true })
+}
+3.4 Automatikus Véglegessé Tétele (48 óra után)
+typescript
+// CRON job - minden óra 00:00-kor futtat
+
+async function cleanupExpiredBookings() {
+  // Olyan PENDING foglalások, amelyek 48 órásak
+  const expired = await db.query(
+    `UPDATE beauty_bookings 
+     SET status = 'CANCELLED'
+     WHERE status = 'PENDING' 
+     AND expires_at < NOW()
+     RETURNING *`
+  )
+
+  // Email a vevőknek
+  expired.rows.forEach(async (booking) => {
+    await sendEmail({
+      to: customer_email,
+      subject: '⏰ Foglalásod letörlődött',
+      subject: 'Foglalásod automatikusan letörlődött (48 óra inaktivitás után)',
+      template: 'booking_expired',
+      data: {
+        provider_name,
+        rebook_link: `/beauty/profile/${provider_id}`
+      }
+    })
+  })
+
+  console.log(`${expired.rows.length} foglalás lejárt.`)
+}
+4. 📱 APP OLDALI TELJES IMPLEMENTÁCIÓ
+4.1 Beauty Tab Komponens (React Native)
+tsx
+// screens/BeautyScreen.tsx
+import React, { useState, useEffect } from 'react'
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  FlatList,
+  Image,
+  ActivityIndicator,
+  StyleSheet,
+} from 'react-native'
+import { MaterialCommunityIcons } from '@expo/vector-icons'
+import { supabase } from '../services/supabase'
+
+export default function BeautyScreen({ navigation }) {
+  const [providers, setProviders] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [filters, setFilters] = useState({
+    service: null,
+    region: null,
+    maxPrice: 50000,
+    distance: 50,
+  })
+
+  useEffect(() => {
+    loadBeautyProviders()
+  }, [filters])
+
+  const loadBeautyProviders = async () => {
+    setLoading(true)
+    try {
+      let query = supabase.from('beauty_providers').select('*')
+
+      if (filters.region) {
+        query = query.eq('region', filters.region)
+      }
+
+      const { data, error } = await query
+
+      if (error) throw error
+      setProviders(data || [])
+    } catch (error) {
+      console.error('Hiba a szépségszakik betöltésekor:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleSearch = async (text) => {
+    setSearchQuery(text)
+    if (text.length < 2) {
+      loadBeautyProviders()
+      return
+    }
+
+    try {
+      const { data } = await supabase
+        .from('beauty_providers')
+        .select('*')
+        .ilike('display_name', `%${text}%`)
+
+      setProviders(data || [])
+    } catch (error) {
+      console.error('Keresési hiba:', error)
+    }
+  }
+
+  return (
+    <View style={styles.container}>
+      {/* Fejléc */}
+      <View style={styles.header}>
+        <Text style={styles.title}>✨ Beauty Lolit</Text>
+      </View>
+
+      {/* Keresőmező */}
+      <View style={styles.searchContainer}>
+        <MaterialCommunityIcons name="magnify" size={20} color="#999" />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Keresés szépségszakira..."
+          placeholderTextColor="#999"
+          value={searchQuery}
+          onChangeText={handleSearch}
+        />
+      </View>
+
+      {/* Szűrés gombok */}
+      <ScrollView horizontal style={styles.filterScroll}>
+        <TouchableOpacity style={styles.filterButton}>
+          <MaterialCommunityIcons name="tune" size={16} color="#00B874" />
+          <Text style={styles.filterText}>Szűrés</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.filterButton}>
+          <Text style={styles.filterText}>Manikűr</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.filterButton}>
+          <Text style={styles.filterText}>Fodrász</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.filterButton}>
+          <Text style={styles.filterText}>Arckezelés</Text>
+        </TouchableOpacity>
+      </ScrollView>
+
+      {/* Szépségszakik listája */}
+      {loading ? (
+        <ActivityIndicator size="large" color="#00B874" style={{ marginTop: 20 }} />
+      ) : (
+        <FlatList
+          data={providers}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <BeautyProviderCard
+              provider={item}
+              onPress={() =>
+                navigation.navigate('BeautyProfile', { providerId: item.id })
+              }
+            />
+          )}
+          contentContainerStyle={styles.listContent}
+        />
+      )}
+    </View>
+  )
+}
+
+function BeautyProviderCard({ provider, onPress }) {
+  return (
+    <TouchableOpacity style={styles.card} onPress={onPress}>
+      <View style={styles.cardContent}>
+        <Image
+          source={{ uri: provider.profile_image || 'https://via.placeholder.com/60' }}
+          style={styles.avatar}
+        />
+
+        <View style={styles.info}>
+          <Text style={styles.name}>{provider.display_name}</Text>
+          <View style={styles.ratingContainer}>
+            <Text style={styles.stars}>
+              {'★'.repeat(Math.floor(provider.rating))}
+            </Text>
+            <Text style={styles.rating}>
+              {provider.rating.toFixed(1)} ({provider.total_reviews})
+            </Text>
+          </View>
+          <Text style={styles.location}>
+            📍 {provider.region}, {provider.county}
+          </Text>
+          {provider.services && provider.services[0] && (
+            <Text style={styles.price}>
+              💅 {provider.services[0]?.name} - {provider.services[0]?.price?.toLocaleString()} Ft
+            </Text>
+          )}
+        </View>
+
+        <TouchableOpacity style={styles.button}>
+          <Text style={styles.buttonText}>Foglalás →</Text>
+        </TouchableOpacity>
+      </View>
+    </TouchableOpacity>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  header: {
+    padding: 16,
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1A1A1A',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginVertical: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 20,
+  },
+  searchInput: {
+    flex: 1,
+    marginLeft: 8,
+    color: '#1A1A1A',
+    fontSize: 14,
+  },
+  filterScroll: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  filterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#F5F5F5',
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginRight: 8,
+  },
+  filterText: {
+    marginLeft: 6,
+    color: '#1A1A1A',
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  listContent: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  card: {
+    backgroundColor: '#F9F9F9',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#F0F0F0',
+  },
+  cardContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  avatar: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    marginRight: 12,
+  },
+  info: {
+    flex: 1,
+  },
+  name: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#1A1A1A',
+  },
+  ratingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 2,
+  },
+  stars: {
+    color: '#FFB800',
+    marginRight: 4,
+    fontSize: 12,
+  },
+  rating: {
+    fontSize: 12,
+    color: '#888',
+  },
+  location: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 4,
+  },
+  price: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#00B874',
+    marginTop: 4,
+  },
+  button: {
+    backgroundColor: '#00B874',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  buttonText: {
+    color: '#FFFFFF',
+    fontWeight: '600',
+    fontSize: 12,
+  },
+})
+4.2 Beauty Profil Komponens
+tsx
+// screens/BeautyProfileScreen.tsx
+
+export default function BeautyProfileScreen({ route, navigation }) {
+  const { providerId } = route.params
+  const [provider, setProvider] = useState(null)
+  const [portfolio, setPortfolio] = useState([])
+  const [isFavorited, setIsFavorited] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    loadProvider()
+    loadPortfolio()
+    checkIfFavorited()
+  }, [providerId])
+
+  const loadProvider = async () => {
+    try {
+      const { data } = await supabase
+        .from('beauty_providers')
+        .select('*')
+        .eq('id', providerId)
+        .single()
+      setProvider(data)
+    } catch (error) {
+      console.error('Hiba a profil betöltésekor:', error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const loadPortfolio = async () => {
+    try {
+      const { data } = await supabase
+        .from('beauty_portfolio')
+        .select('*')
+        .eq('provider_id', providerId)
+        .order('sort_order')
+      setPortfolio(data || [])
+    } catch (error) {
+      console.error('Portfolio betöltési hiba:', error)
+    }
+  }
+
+  const checkIfFavorited = async () => {
+    try {
+      const { data } = await supabase
+        .from('beauty_favorites')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('provider_id', providerId)
+        .single()
+      setIsFavorited(!!data)
+    } catch (error) {
+      // Nincs kedvenc
+      setIsFavorited(false)
+    }
+  }
+
+  const toggleFavorite = async () => {
+    try {
+      if (isFavorited) {
+        await supabase
+          .from('beauty_favorites')
+          .delete()
+          .eq('user_id', userId)
+          .eq('provider_id', providerId)
+      } else {
+        await supabase
+          .from('beauty_favorites')
+          .insert({ user_id: userId, provider_id: providerId })
+      }
+      setIsFavorited(!isFavorited)
+    } catch (error) {
+      console.error('Hiba a kedvenc kezelésékor:', error)
+    }
+  }
+
+  const handleBooking = () => {
+    // Weboldala való átirányítás
+    const bookingUrl = `https://weboldalad.hu/booking/${provider.id}`
+    Linking.openURL(bookingUrl)
+  }
+
+  if (loading) {
+    return <ActivityIndicator size="large" color="#00B874" />
+  }
+
+  return (
+    <ScrollView style={styles.container}>
+      {/* Fejléc */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Text style={styles.backButton}>←</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={toggleFavorite}>
+          <Text style={styles.favoriteButton}>
+            {isFavorited ? '❤️' : '🤍'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Profil kép és adatok */}
+      <Image
+        source={{ uri: provider.profile_image }}
+        style={styles.profileImage}
+      />
+
+      <View style={styles.profileInfo}>
+        <Text style={styles.name}>{provider.display_name}</Text>
+        <View style={styles.ratingRow}>
+          <Text style={styles.stars}>
+            {'★'.repeat(Math.floor(provider.rating))}
+          </Text>
+          <Text style={styles.rating}>
+            {provider.rating.toFixed(1)} ({provider.total_reviews} értékelés)
+          </Text>
+        </View>
+        <Text style={styles.location}>
+          📍 {provider.region}, {provider.county}
+        </Text>
+        <Text style={styles.status}>
+          {provider.is_verified ? '✓ Igazolt szépségszaki' : 'Regisztrált'}
+        </Text>
+      </View>
+
+      {/* Bemutatkozás */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>📝 Bemutatkozás</Text>
+        <Text style={styles.bio}>{provider.bio}</Text>
+      </View>
+
+      {/* Közösségi média */}
+      {provider.instagram_handle && (
+        <TouchableOpacity style={styles.socialLink}>
+          <Text>📱 Instagram: {provider.instagram_handle}</Text>
+        </TouchableOpacity>
+      )}
+
+      {/* Szolgáltatások */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>💅 Szolgáltatásai</Text>
+        {provider.services && provider.services.map((service, idx) => (
+          <View key={idx} style={styles.serviceItem}>
+            <Text style={styles.serviceName}>{service.name}</Text>
+            <Text style={styles.servicePrice}>{service.price.toLocaleString()} Ft</Text>
+          </View>
+        ))}
+      </View>
+
+      {/* Portfolio galéria */}
+      {portfolio.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>🖼️ Munkái</Text>
+          <ScrollView horizontal style={styles.portfolioScroll}>
+            {portfolio.map((photo) => (
+              <Image
+                key={photo.id}
+                source={{ uri: photo.image_url }}
+                style={styles.portfolioImage}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* Foglalás gomb */}
+      <TouchableOpacity style={styles.bookingButton} onPress={handleBooking}>
+        <Text style={styles.bookingButtonText}>🎯 FOGLALJ NÁLAM</Text>
+      </TouchableOpacity>
+
+      {/* Értékelések */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>⭐ Értékelések</Text>
+        {/* Értékelések listája */}
+      </View>
+    </ScrollView>
+  )
+}
+5. 🌐 WEBOLDAL OLDALI IMPLEMENTÁCIÓ
+5.1 Booking Oldal (Next.js/React)
+tsx
+// pages/booking/[provider-id].tsx  
+import { useState, useEffect } from 'react'  
+import { useRouter } from 'next/router'  
+import Calendar from 'react-calendar'  
+import { supabase } from '@/services/supabase'  
+
+export default function BookingPage() {  
+  const router = useRouter()  
+  const { providerId } = router.query  
+  
+  const [step, setStep] = useState(1) // 1: Szolgáltatás, 2: Dátum, 3: Megjegyzés, 4: Összegzés  
+  const [selectedService, setSelectedService] = useState(null)  
+  const [selectedDate, setSelectedDate] = useState(null)  
+  const [selectedTime, setSelectedTime] = useState(null)  
+  const [notes, setNotes] = useState('')  
+  const [availableTimes, setAvailableTimes] = useState([])  
+  const [provider, setProvider] = useState(null)  
+  const [loading, setLoading] = useState(true)  
+
+  useEffect(() => {  
+    if (providerId) {  
+      loadProvider()  
+    }  
+  }, [providerId])  
+
+  useEffect(() => {  
+    if (selectedDate) {  
+      loadAvailableTimes()  
+    }  
+  }, [selectedDate, selectedService])  
+
+  const loadProvider = async () => {  
+    try {  
+      const { data } = await supabase  
+        .from('beauty_providers')  
+        .select('*')  
+        .eq('id', providerId)  
+        .single()  
+      setProvider(data)  
+    } catch (error) {  
+      console.error('Hiba:', error)  
+    } finally {  
+      setLoading(false)  
+    }  
+  }  
+
+  const loadAvailableTimes = async () => {  
+    if (!selectedDate || !selectedService) return  
+
+    try {  
+      const { data: slots } = await supabase  
+        .from('beauty_time_slots')  
+        .select('*')  
+        .eq('provider_id', providerId)  
+        .eq('date', selectedDate.toISOString().split('T')[0])  
+
+      // Szűri az már foglalt időpontokat  
+      const { data: bookings } = await supabase  
+        .from('beauty_bookings')  
+        .select('*')  
+        .eq('provider_id', providerId)  
+        .eq('booking_date', selectedDate.toISOString().split('T')[0])  
+        .in('status', ['PENDING', 'CONFIRMED'])  
+
+      const bookedTimes = bookings.map(b => b.booking_time)  
+      const available = slots.filter(  
+        slot => !bookedTimes.includes(slot.start_time)  
+      )  
+
+      setAvailableTimes(available)  
+    } catch (error) {  
+      console.error('Hiba az időpontok betöltésekor:', error)  
+    }  
+  }  
+
+  const handleBookingSubmit = async () => {  
+    if (!selectedService || !selectedDate || !selectedTime) {  
+      alert('Kérlek válassz ki mindent!')  
+      return  
+    }  
+
+    try {  
+      const { data, error } = await supabase  
+        .from('beauty_bookings')  
+        .insert({  
+          provider_id: providerId,  
+          customer_id: user?.id,  
+          service_offering_id: selectedService.id,  
+          booking_date: selectedDate.toISOString().split('T')[0],  
+          booking_time: selectedTime,  
+          customer_notes: notes,  
+          total_price: selectedService.price,  
+          status: 'PENDING'  
+        })  
+
+      if (error) throw error  
+
+      alert('✅ Foglalásod létrehozva! Megerősítésre vár.')  
+      router.push(`/beauty/bookings/${data[0].id}`)  
+    } catch (error) {  
+      console.error('Foglalási hiba:', error)  
+      alert('Hiba a foglalás létrehozásakor.')  
+    }  
+  }  
+
+  if (loading) return <div>Töltés...</div>  
+
+  return (  
+    <div style={styles.container}>  
+      {/* LÉPÉS 1: Szolgáltatás kiválasztása */}  
+      {step === 1 && (  
+        <div style={styles.step}>  
+          <h2>Szolgáltatás kiválasztása</h2>  
+          {provider?.services?.map((service) => (  
+            <div  
+              key={service.id}  
+              style={{  
+                ...styles.serviceOption,  
+                borderColor: selectedService?.id === service.id ? '#00B874' : '#ddd',  
+                backgroundColor: selectedService?.id === service.id ? '#f0fff8' : '#fff'  
+              }}  
+              onClick={() => setSelectedService(service)}  
+            >  
+              <div>  
+                <h3>{service.name}</h3>  
+                <p>{service.duration_minutes} perc</p>  
+              </div>  
+              <p style={styles.price}>{service.price.toLocaleString()} Ft</p>  
+            </div>  
+          ))}  
+          <button  
+            style={styles.nextButton}  
+            onClick={() => setStep(2)}  
+            disabled={!selectedService}  
+          >  
+            Tovább →  
+          </button>  
+        </div>  
+      )}  
+
+      {/* LÉPÉS 2: Dátum és időpont választása */}  
+      {step === 2 && (  
+        <div style={styles.step}>  
+          <h2>Dátum és időpont kiválasztása</h2>  
+          <Calendar  
+            value={selectedDate}  
+            onChange={setSelectedDate}  
+            minDate={new Date()}  
+          />  
+
+          {selectedDate && (  
+            <div style={styles.timesGrid}>  
+              <h3>Elérhető időpontok: {selectedDate.toLocaleDateString('hu-HU')}</h3>  
+              {availableTimes.length > 0 ? (  
+                availableTimes.map((slot) => (  
+                  <button  
+                    key={slot.id}  
+                    style={{  
+                      ...styles.timeButton,  
+                      backgroundColor: selectedTime === slot.start_time ? '#00B874' : '#f5f5f5'  
+                    }}  
+                    onClick={() => setSelectedTime(slot.start_time)}  
+                  >  
+                    {slot.start_time}  
+                  </button>  
+                ))  
+              ) : (  
+                <p>Nincs szabad időpont ezen a napon.</p>  
+              )}  
+            </div>  
+          )}  
+
+          <div style={styles.navigationButtons}>  
+            <button style={styles.backButton} onClick={() => setStep(1)}>  
+              ← Vissza  
+            </button>  
+            <button  
+              style={styles.nextButton}  
+              onClick={() => setStep(3)}  
+              disabled={!selectedDate || !selectedTime}  
+            >  
+              Tovább →  
+            </button>  
+          </div>  
+        </div>  
+      )}  
+
+      {/* LÉPÉS 3: Megjegyzések */}  
+      {step === 3 && (  
+        <div style={styles.step}>  
+          <h2>Megjegyzések (opcionális)</h2>  
+          <textarea  
+            placeholder="pl. allergia, preferencia..."  
+            value={notes}  
+            onChange={(e) => setNotes(e.target.value)}  
+            style={styles.textarea}  
+          />  
+          <div style={styles.navigationButtons}>  
+            <button style={styles.backButton} onClick={() => setStep(2)}>  
+              ← Vissza  
+            </button>  
+            <button style={styles.nextButton} onClick={() => setStep(4)}>  
+              Tovább →  
+            </button>  
+          </div>  
+        </div>  
+      )}  
+
+      {/* LÉPÉS 4: Összegzés */}  
+      {step === 4 && (  
+        <div style={styles.step}>  
+          <h2>Foglalás összegzése</h2>  
+          <div style={styles.summary}>  
+            <p><strong>Szépségszaki:</strong> {provider?.display_name}</p>  
+            <p><strong>Szolgáltatás:</strong> {selectedService?.name}</p>  
+            <p><strong>Dátum:</strong> {selectedDate?.toLocaleDateString('hu-HU')}</p>  
+            <p><strong>Idő:</strong> {selectedTime}</p>  
+            <p><strong>Ár:</strong> {selectedService?.price.toLocaleString()} Ft</p>  
+          </div>  
+
+          <p style={styles.warning}>  
+            ⚠️ Foglalásod függőben lesz, amíg megerősítésre vár!  
+          

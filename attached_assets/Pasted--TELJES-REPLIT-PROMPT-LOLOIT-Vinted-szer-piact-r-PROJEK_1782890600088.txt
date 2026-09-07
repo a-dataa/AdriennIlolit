@@ -1,0 +1,3059 @@
+🚀 TELJES REPLIT PROMPT – LOLOIT (Vinted-szerű piactér)
+📋 PROJEKT ÁTTEKINTÉS
+Projekt név: Loloit (kiejtés: "lol-ojt" vagy "lol-ít")
+Védőcsomag neve: Ilolit (kiejtés: "il-ojt" vagy "il-ít") – SOHA nem "vevőbiztosítás" vagy "buyer protection", mindenhol "Ilolit"-ként hivatkozz rá!
+
+Cél: Egy teljesen működő webalkalmazás, ahol a felhasználók:
+
+Regisztrálnak és profilt hoznak létre
+Feltöltik termékeiket (ruhák, háztartási cikkek, kiegészítők, elektronika stb.)
+Böngésznek mások termékei között (pont ugyanannyi kategória, mint a Vinteden)
+Üzenetet küldenek egymásnak és alkudoznak
+Lebonyolítják a vásárlást Ilolit védelemmel
+Fizetnek bankkártyával, PayPal-lal, SimplePay-jel
+Dupla platform:
+
+Weboldal (Loloit.hu) – teljes funkcionalitású web app
+Mobil app (Replit Mobile App / PWA) – szinkronizálva a weboldallal, ugyanaz a backend, ugyanaz az adatbázis
+🛠 TECHNOLÓGIAI STACK
+Frontend (Web + Mobil)
+Technológa	Web	Mobil	Megjegyzés
+Next.js 14+ (App Router)	✅	✅	SSR, ISR, Server Components
+TypeScript	✅	✅	Típusbiztonság
+Tailwind CSS	✅	✅	Reszponzív design
+Shadcn/ui	✅	✅	Komponenskönyvtár
+React Query	✅	✅	Adatlekérés, cache
+Zustand	✅	✅	Állapotkezelés
+React Dropzone	✅	✅	Képfeltöltés
+Framer Motion	✅	✅	Animációk
+React Native	❌	✅	Csak ha natív mobil app kell
+Expo	❌	✅	RN fejlesztéshez
+Capacitor	❌	✅	WebView natív app
+👉 AJÁNLÁS: Használj Next.js + Tailwind + PWA-t, ez fut Repliten és mobilra is letölthető. Egy backend, egy kód, mindkét platform.
+
+Backend (Közös – Web + Mobil)
+css
+Next.js API Routes – REST API
+Prisma ORM – Adatbázis kezelés
+PostgreSQL (Neon/Supabase) – Relációs adatbázis
+NextAuth.js – Autentikáció
+Cloudflare R2 – Kép tárolás
+Stripe + PayPal + SimplePay – Fizetés
+Resend – Email értesítések
+🗄 TELJES ADATBÁZIS (Prisma séma)
+prisma
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Condition {
+  NEW_WITH_TAG      // Új, címkés
+  NEW_WITHOUT_TAG   // Új, címke nélkül
+  VERY_GOOD         // Mint új
+  GOOD              // Jó állapotú
+  ACCEPTABLE        // Elfogadható
+}
+
+enum ListingStatus {
+  ACTIVE
+  PENDING
+  SOLD
+  HIDDEN
+  ARCHIVED
+  REPORTED
+}
+
+enum TransactionStatus {
+  PENDING
+  AWAITING_SHIPMENT
+  SHIPPED
+  DELIVERED
+  CONFIRMED
+  DISPUTED
+  REFUNDED
+  CANCELLED
+}
+
+enum ShippingStatus {
+  PENDING
+  LABEL_CREATED
+  PICKED_UP
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  RETURNED
+  LOST
+}
+
+// ====== FELHASZNÁLÓK ======
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  username        String    @unique
+  passwordHash    String?
+  fullName        String?
+  avatarUrl       String?
+  bio             String?
+  phone           String?
+  location        String?
+  rating          Float     @default(5.0)
+  reviewCount     Int       @default(0)
+  followerCount   Int       @default(0)
+  listingCount    Int       @default(0)
+  soldCount       Int       @default(0)
+  isVerified      Boolean   @default(false)
+  isSeller        Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  accounts        Account[]
+  sessions        Session[]
+  listings        Listing[]
+  purchases       Transaction[]  @relation("BuyerTransactions")
+  sales           Transaction[]  @relation("SellerTransactions")
+  reviewsGiven    Review[]       @relation("ReviewAuthor")
+  reviewsReceived Review[]       @relation("ReviewTarget")
+  messages        Message[]
+  conversationsAsBuyer  Conversation[] @relation("ConversationBuyer")
+  conversationsAsSeller Conversation[] @relation("ConversationSeller")
+  favorites       Favorite[]
+  reports         Report[]
+  notifications   Notification[]
+}
+
+// ====== AUTENTIKÁCIÓ ======
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ====== TERMÉKEK ======
+model Listing {
+  id              String        @id @default(cuid())
+  title           String
+  description     String        @db.Text
+  price           Float
+  originalPrice   Float?
+  currency        String        @default("HUF")
+  condition       Condition
+  brand           String?
+  size            String?
+  color           String?
+  material        String?
+  status          ListingStatus @default(ACTIVE)
+  isSold          Boolean       @default(false)
+  viewCount       Int           @default(0)
+  favoriteCount   Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId      String
+  category        Category      @relation(fields: [categoryId], references: [id])
+  subcategoryId   String?
+  subcategory     Subcategory?  @relation(fields: [subcategoryId], references: [id])
+  images          ListingImage[]
+  transaction     Transaction?
+  favorites       Favorite[]
+  reports         Report[]
+  conversations   Conversation[]
+
+  @@index([userId])
+  @@index([categoryId])
+  @@index([subcategoryId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([price])
+}
+
+model ListingImage {
+  id         String   @id @default(cuid())
+  url        String
+  thumbnail  String?
+  medium     String?
+  alt        String?
+  order      Int      @default(0)
+  listingId  String
+  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+}
+
+// ====== KATEGÓRIÁK ======
+model Category {
+  id          String       @id @default(cuid())
+  name        String
+  slug        String       @unique
+  icon        String?
+  description String?
+  order       Int          @default(0)
+  
+  listings    Listing[]
+  subcategories Subcategory[]
+}
+
+model Subcategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  listings    Listing[]
+
+  @@unique([categoryId, slug])
+  @@index([categoryId])
+}
+
+// ====== TRANZAKCIÓK ======
+model Transaction {
+  id              String            @id @default(cuid())
+  amount          Float
+  listingPrice    Float
+  ilolitFee       Float             // Ilolit díj (átnevezve!)
+  shippingFee     Float?
+  totalAmount     Float
+  currency        String            @default("HUF")
+  status          TransactionStatus
+  paymentMethod   String?
+  paymentIntentId String?
+  isIlolitActive  Boolean           @default(true)  // Ilolit aktív
+  ilolitCoverage  Float?
+  
+  ilolitClaim     IlolitClaim?      // Kapcsolat az Ilolit igényhez
+  
+  createdAt       DateTime          @default(now())
+  completedAt     DateTime?
+  updatedAt       DateTime          @updatedAt
+
+  listingId       String            @unique
+  listing         Listing           @relation(fields: [listingId], references: [id])
+  buyerId         String
+  buyer           User              @relation("BuyerTransactions", fields: [buyerId], references: [id])
+  sellerId        String
+  seller          User              @relation("SellerTransactions", fields: [sellerId], references: [id])
+  reviews         Review[]
+  shipping        Shipping?
+
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// ====== ILOLIT (Védőcsomag átnevezve!) ======
+model IlolitProtection {
+  id              String   @id @default(cuid())
+  name            String   @default("Ilolit")
+  tagline         String   @default("Ilolit – Így vásárolj biztonságban")
+  description     String   @db.Text
+  feePercentage   Float    @default(5.0)
+  minFee          Float    @default(200)
+  maxFee          Float    @default(5000)
+  isActive        Boolean  @default(true)
+  coverageDays    Int      @default(14)
+  terms           String   @db.Text
+  benefits        String[] // ["Teljes visszatérítés ha nem érkezik meg", "Eltérés a leírástól", "14 napos garancia"]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  claims          IlolitClaim[]
+}
+
+model IlolitClaim {
+  id              String          @id @default(cuid())
+  reason          String             // "nem_erkezett_meg", "nem_egyezik", "serult", "hamis"
+  description     String          @db.Text
+  status          String          @default("PENDING") // PENDING, INVESTIGATING, APPROVED, REJECTED
+  evidenceImages  String[]        // bizonyíték képek
+  resolution      String?         @db.Text
+  resolvedAt      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  transactionId   String          @unique
+  transaction     Transaction     @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  ilolitProtectionId String
+  ilolitProtection   IlolitProtection @relation(fields: [ilolitProtectionId], references: [id])
+
+  @@index([status])
+  @@index([transactionId])
+}
+
+// ====== SZÁLLÍTÁS ======
+model Shipping {
+  id              String          @id @default(cuid())
+  transactionId   String          @unique
+  transaction     Transaction     @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  method          String             // "foxpost", "packeta", "mpl", "hazhozszallitas", "szemelyes_atvetel"
+  trackingNumber  String?
+  status          ShippingStatus  @default(PENDING)
+  senderName      String?
+  senderPhone     String?
+  senderAddress   String?
+  receiverName    String?
+  receiverPhone   String?
+  receiverAddress String?
+  estimatedDays   Int?
+  cost            Float
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+}
+
+// ====== ÉRTÉKELÉSEK ======
+model Review {
+  id            String   @id @default(cuid())
+  rating        Int         // 1-5
+  comment       String?  @db.Text
+  isAutoGenerated Boolean @default(false)
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  authorId      String
+  author        User     @relation("ReviewAuthor", fields: [authorId], references: [id])
+  targetId      String
+  target        User     @relation("ReviewTarget", fields: [targetId], references: [id])
+  createdAt     DateTime @default(now())
+
+  @@unique([transactionId, authorId])
+  @@index([targetId])
+  @@index([authorId])
+}
+
+// ====== KEDVENCEK ======
+model Favorite {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listingId  String
+  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@unique([userId, listingId])
+  @@index([userId])
+}
+
+// ====== BESZÉLGETÉSEK ======
+model Conversation {
+  id              String    @id @default(cuid())
+  listingId       String?
+  listing         Listing?  @relation(fields: [listingId], references: [id], onDelete: SetNull)
+  buyerId         String
+  buyer           User      @relation("ConversationBuyer", fields: [buyerId], references: [id])
+  sellerId        String
+  seller          User      @relation("ConversationSeller", fields: [sellerId], references: [id])
+  lastMessageAt   DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  messages        Message[]
+
+  @@unique([listingId, buyerId, sellerId])
+  @@index([buyerId])
+  @@index([sellerId])
+  @@index([lastMessageAt])
+}
+
+model Message {
+  id              String       @id @default(cuid())
+  content         String       @db.Text
+  contentType     String       @default("text") // "text", "image", "offer"
+  offerAmount     Float?
+  isRead          Boolean      @default(false)
+  conversationId  String
+  conversation    Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId        String
+  sender          User         @relation(fields: [senderId], references: [id])
+  createdAt       DateTime     @default(now())
+
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([createdAt])
+}
+
+// ====== JELENTÉSEK ======
+model Report {
+  id            String    @id @default(cuid())
+  reason        String       // "scam", "fake", "offensive", "prohibited", "spam", "other"
+  description   String?   @db.Text
+  status        String    @default("PENDING")
+  reporterId    String
+  reporter      User      @relation(fields: [reporterId], references: [id])
+  listingId     String?
+  listing       Listing?  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  targetUserId  String?
+  targetUser    User?     @relation("ReportedUser", fields: [targetUserId], references: [id])
+  createdAt     DateTime  @default(now())
+  resolvedAt    DateTime?
+  
+  @@index([status])
+  @@index([reporterId])
+}
+
+// ====== ÉRTESÍTÉSEK ======
+model Notification {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String      // "message", "favorite", "purchase", "review", "offer", "ilolit", "system"
+  title      String
+  message    String   @db.Text
+  link       String?
+  imageUrl   String?
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+📂 TELJES KATEGÓRIA RENDSZER (14 főkategória, mint a Vinted)
+scss
+═══════════════════════════════════════════
+ LOLOIT KATEGÓRIÁK (14 főkategória)
+═══════════════════════════════════════════
+
+┌──────────────────────────────────────────┐
+│ 1. 👗 NŐI RUHA                           │
+├──────────────────────────────────────────┤
+│ Felsők (póló, blúz, ing, crop top)       │
+│ Pulóverek (kardigán, garbó, kötött)      │
+│ Ruhák (mini, midi, maxi, alkalmi)        │
+│ Szoknyák (mini, midi, maxi, ceruza)      │
+│ Nadrágok (farmer, chino, bő, leggings)   │
+│ Kabátok és dzsekik                       │
+│ Öltönyök és blézerek                     │
+│ Sportruházat                             │
+│ Fürdőruha (bikini, egyrészes)            │
+│ Fehérnemű (melltartó, bugyi, body)       │
+│ Hálóruha és pizsama                      │
+│ Harisnya és zokni                        │
+│ Nagy méret (plus size)                   │
+│ Terhesruházat                            │
+│ Szett és összeállítás                    │
+│ Kiegészítők (öv, kendő, ruha kiegészítő) │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 2. 👔 FÉRFI RUHA                         │
+├──────────────────────────────────────────┤
+│ Felsők (póló, ing, polo, hosszú ujjú)   │
+│ Pulóverek (pulcsi, kardigán, hoodie)     │
+│ Nadrágok (farmer, chino, cargo)          │
+│ Öltönyök és zakók                        │
+│ Kabátok és dzsekik                       │
+│ Sportruházat (melegítő, sportpóló)       │
+│ Fürdőnadrág                              │
+│ Fehérnemű (alsónadrág, zokni, pizsama)   │
+│ Nagy méret (big size)                    │
+│ Munkaruha                                │
+│ Szett                                    │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 3. 👶 GYEREKRUHA (0-14 év)              │
+├──────────────────────────────────────────┤
+│ Babaruha (0-24 hónap)                    │
+│ Kislány ruha (2-14 év)                   │
+│ Kisfiú ruha (2-14 év)                    │
+│ Cipő (baba, kislány, kisfiú)             │
+│ Kabát és dzseki                          │
+│ Fürdőruha                                │
+│ Sportruházat                             │
+│ Harisnya, zokni, fehérnemű               │
+│ Kiegészítők (sapka, sál, kesztyű)        │
+│ Szett és összeállítás                    │
+│ Iskola egyenruha                         │
+│ Kosztüm és jelmez                        │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 4. 🍼 BABA FELSZERELÉS                  │
+├──────────────────────────────────────────┤
+│ Babakocsi (sport, kombi, iker)           │
+│ Autósülés (baba, utános, isofix)         │
+│ Hordozó (kendő, soft, ergo)              │
+│ Etetés (szoptatás, cumi, etetőszék)      │
+│ Babaágy, matrac, ágynemű                 │
+│ Pelusozás, bili, tisztálkodás            │
+│ Járóka, babaőrző                         │
+│ Fürdetés                                 │
+│ Játék (plüss, fejlesztő, Montessori)     │
+│ Baba ruha kiegészítők                    │
+│ Baba szoba dekoráció                     │
+│ Utazás (bőrönd, pelenkázó táska)         │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 5. 👟 CIPŐ                               │
+├──────────────────────────────────────────┤
+│ Női cipő (magassarkú, lapos, balett)     │
+│ Női sportcipő (edző, futó)               │
+│ Női csizma és bokacsizma                 │
+│ Női szandál és papucs                    │
+│ Férfi cipő (oxford, loafer, mokaszin)    │
+│ Férfi sportcipő                          │
+│ Férfi csizma (bakancs, chelsea)          │
+│ Férfi szandál és papucs                  │
+│ Gyerekcipő                               │
+│ Papucs és házicipő                       │
+│ Talpbetét és cipőápolás                  │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 6. 👜 KÉZITÁSKA ÉS TÁSKA                │
+├──────────────────────────────────────────┤
+│ Válltáska (crossbody, hobo, láncos)      │
+│ Hátizsák (iskola, utazó, sport)          │
+│ Tote bag és bevásárló táska              │
+│ Clutch és kuplung                        │
+│ Retikül                                  │
+│ Bőrönd és utazótáska                     │
+│ Laptop táska és aktatáska                │
+│ Övtáska                                  │
+│ Sport táska                              │
+│ Divat táska (designer, vintage)          │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 7. 💍 KIEgÉSZÍTŐK                       │
+├──────────────────────────────────────────┤
+│ Ékszer (nyaklánc, karkötő, gyűrű)        │
+│ Óra (karóra, okosóra, divatóra)          │
+│ Szemüveg (napszemüveg, dioptriás)        │
+│ Sál és kendő                             │
+│ Kesztyű                                  │
+│ Sapka és kalap                           │
+│ Öv (női, férfi, bőr, textil)             │
+│ Hajkiegészítők                           │
+│ Esernyő                                  │
+│ Pénztárca és kártyatartó                 │
+│ Kulcstároló                              │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 8. 🏠 LAKBERENDEZÉS                     │
+├──────────────────────────────────────────┤
+│ Bútor (kanapé, asztal, szék, ágy)        │
+│ Asztali dekor (váza, gyertya)            │
+│ Falikép és poszter                       │
+│ Szőnyeg                                  │
+│ Ágynemű (paplan, párna, garnitúra)       │
+│ Fürdőszoba textil                        │
+│ Konyhai textil                           │
+│ Tárolás (doboz, kosár, polc)             │
+│ Világítás (lámpa, csillár)               │
+│ Kültéri (kerti bútor, párna)             │
+│ Díszpárna és takaró                      │
+│ Függöny és roló                          │
+│ Óra (falikaró, asztali)                  │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 9. 🔧 HÁZTARTÁSI GÉPEK                  │
+├──────────────────────────────────────────┤
+│ Nagygépek (mosógép, hűtő, sütő)          │
+│ Konyhai kisgépek (kávéfőző, turmix)      │
+│ Porszívó (robot, vezetékes, akkus)       │
+│ Vasaló és gőzölő                         │
+│ Légkondi és ventilátor                   │
+│ Légtisztító és párátlanító               │
+│ Mikrohullámú sütő                        │
+│ Gáztűzhely, főzőlap, elszívó             │
+│ Varrógép                                 │
+│ Mérleg (konyhai, személyi)               │
+│ Hajápoló (hajszárító, hajvasaló)         │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 10. ⚽ SPORT ÉS SZABADIDŐ               │
+├──────────────────────────────────────────┤
+│ Fitness és edzés (súlyzó, matrac)        │
+│ Jóga és pilates                          │
+│ Kerékpár (városi, mountain, gyerek)      │
+│ Kemping és túrázás                       │
+│ Téli sportok (sí, snowboard)             │
+│ Vízi sportok                             │
+│ Csapatsport (futball, kosárlabda)        │
+│ Racketsport (tenisz, tollas, pingpong)   │
+│ Futás (cipő, ruha, óra)                  │
+│ Úszás                                    │
+│ Harcművészet                             │
+│ Lovaglás                                 │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 11. 🎮 HOBBI, JÁTÉK ÉS KÖNYV           │
+├──────────────────────────────────────────┤
+│ Lego és építőjáték                       │
+│ Babák és kiegészítők                     │
+│ Autók, vonatok, repülők                  │
+│ Társasjáték                              │
+│ Puzzle                                   │
+│ Művészet és kézművesség                  │
+│ Távirányítós játék                       │
+│ Plüss játék                              │
+│ Könyv (szépirodalom, ismeretterjesztő)   │
+│ Tankönyv és jegyzet                      │
+│ Képregény és manga                       │
+│ Tudomány és kísérletezés                 │
+│ Szerepjáték és kártyajáték               │
+│ Hangszer (gitár, zongora, dob)           │
+│ DIY és barkács                           │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 12. 📱 ELEKTRONIKA                      │
+├──────────────────────────────────────────┤
+│ Mobiltelefon (iPhone, Samsung, Xiaomi)   │
+│ Mobil kiegészítők (tok, töltő, kábel)    │
+│ Tablet (iPad, Samsung, Huawei)           │
+│ Laptop (MacBook, Windows, gamer)         │
+│ PC és monitor (billentyűzet, egér)       │
+│ TV és hangrendszer                       │
+│ Fejhallgató és fülhallgató               │
+│ Fényképező és kamera                     │
+│ Okosóra és fitneszkarkötő                │
+│ Játékkonzol (PS5, Xbox, Switch)          │
+│ Töltő és adatkábel                       │
+│ Hálózat (router, WiFi, NAS)              │
+│ Nyomtató, szkenner                       │
+│ VR headset                               │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 13. 💄 SZÉPSÉGÁPOLÁS                    │
+├──────────────────────────────────────────┤
+│ Arcápolás (krém, szérum, maszk)          │
+│ Smink (alapozó, rúzs, szemhéjfesték)     │
+│ Köröm (lakk, műköröm, ápoló)             │
+│ Hajápolás (sampon, balzsam, hajfesték)   │
+│ Testápolás (testápoló, tusfürdő)         │
+│ Parfüm és illat (női, férfi)             │
+│ Borotválkozás                            │
+│ Szépségápolási eszköz (arckerám)         │
+│ Natúr és bio kozmetikumok                │
+│ Férfi ápolás                             │
+│ Ajándék szépségcsomag                    │
+│ Mintacsomag                              │
+└──────────────────────────────────────────┘
+
+┌──────────────────────────────────────────┐
+│ 14. 📦 EGYÉB                             │
+├──────────────────────────────────────────┤
+│ Jegy és belépő                           │
+│ Ajándékkártya                            │
+│ Gyűjtemény és régiség                    │
+│ Kézműves termék                          │
+│ Kerti eszköz és növény                   │
+│ Kisállat felszerelés                     │
+│ Irodai eszköz (írószer, papír)           │
+│ E-szolgáltatás (design, fordítás)        │
+│ Vegyes / Egyéb                           │
+└──────────────────────────────────────────┘
+🎨 UI / UX – LOLOIT DESIGN RENDSZER
+Brand identitás
+makefile
+Márkanév:        Loloit
+Szlogen:         "Adj új életet a holmijaidnak!"
+Védőprogram:     Ilolit – "Ilolit: Így vásárolj biztonságban"
+Színvilág:       Meleg, barátságos, fiatalos
+Hangnem:         Tegeződő, közvetlen, segítőkész
+Színpaletta
+css
+:root {
+  /* Elsődleges */
+  --primary:          #7C5BF0;   /* Lila – Loloit signature color */
+  --primary-light:    #A78BFA;
+  --primary-dark:     #5B3DC9;
+  
+  /* Másodlagos */
+  --secondary:        #F59E0B;   /* Meleg narancs/sárga */
+  --secondary-light:  #FCD34D;
+  
+  /* Ilolit (védőcsomag) */
+  --ilolit:           #10B981;   /* Zöld – biztonság, trust */
+  --ilolit-light:     #6EE7B7;
+  --ilolit-bg:        #ECFDF5;
+  
+  /* Semlegesek */
+  --background:       #FAFAFA;
+  --foreground:       #1F2937;
+  --card:             #FFFFFF;
+  --card-border:      #E5E7EB;
+  --muted:            #9CA3AF;
+  --muted-foreground: #6B7280;
+  
+  /* Funkcionális */
+  --success:          #10B981;
+  --warning:          #F59E0B;
+  --error:            #EF4444;
+  --info:             #3B82F6;
+}
+Tipográfia
+css
+/* Fejlécek */
+h1 { font-family: 'Inter', sans-serif; font-weight: 800; font-size: 2.5rem; }
+h2 { font-family: 'Inter', sans-serif; font-weight: 700; font-size: 2rem; }
+h3 { font-family: 'Inter', sans-serif; font-weight: 600; font-size: 1.5rem; }
+
+/* Test */
+body { font-family: 'Inter', sans-serif; font-weight: 400; font-size: 1rem; line-height: 1.5; }
+.small { font-size: 0.875rem; color: var(--muted-foreground); }
+.tiny { font-size: 0.75rem; color: var(--muted); }
+
+/* Speciális */
+.logo { font-family: 'Inter', sans-serif; font-weight: 800; font-size: 1.75rem; letter-spacing: -0.02em; }
+.ilolit-badge { font-weight: 600; font-size: 0.75rem; color: var(--ilolit); }
+UI Komponensek (Shadcn/ui alapokon)
+css
+┌─────────────────────────────────────────────────────┐
+│ LOLOIT UI KOMPONENSEK                                │
+├─────────────────────────────────────────────────────┤
+│                                                       │
+│  [LOGO] LOLOIT    [Keresés...]  [Feltöltés] [Profil] │
+│  ─────────────────────────────────────────────────    │
+│                                                       │
+│  ┌──────────┐  ┌──────────┐  ┌──────────┐           │
+│  │  KÉP     │  │  KÉP     │  │  KÉP     │           │
+│  │  Női ruha│  │  Férfi   │  │  Cipő    │           │
+│  │  4.500 Ft│  │  2.900 Ft│  │  8.900 Ft│           │
+│  │  ♥ 12   │  │  ♥ 8    │  │  ♥ 24   │           │
+│  └──────────┘  └──────────┘  └──────────┘           │
+│                                                       │
+│  ┌─────────────────────────────────────────────────┐ │
+│  │  🔵 ILOLIT VÉDI EZT A VÁSÁRLÁST                 │ │
+│  │  Biztonságban vagy, a pénzed visszakapod,        │ │
+│  │  ha a termék nem érkezik meg!                    │ │
+│  └─────────────────────────────────────────────────┘ │
+│                                                       │
+└─────────────────────────────────────────────────────┘
+📄 TELJES OLDAL LISTA (Web + Mobil szinkronban)
+Nyilvános oldalak
+Útvonal	Oldal	Mobil	Web
+/	Főoldal	✅	✅
+/search	Keresés / Böngészés	✅	✅
+/product/[id]	Termék részletek	✅	✅
+/profile/[username]	Felhasználói profil	✅	✅
+/categories	Összes kategória	✅	✅
+/category/[slug]	Kategória oldal	✅	✅
+/ilolit	Ilolit információs oldal	✅	✅
+/how-it-works	Hogyan működik	✅	✅
+/help	Segítség / GYIK	✅	✅
+/terms	Általános Szerződési Feltételek	✅	✅
+/privacy	Adatvédelmi irányelvek	✅	✅
+/about	Rólunk	✅	✅
+Autentikációs oldalak
+Útvonal	Oldal	Mobil	Web
+/auth/login	Bejelentkezés	✅	✅
+/auth/register	Regisztráció	✅	✅
+/auth/forgot-password	Elfelejtett jelszó	✅	✅
+/auth/reset-password	Jelszó visszaállítás	✅	✅
+Felhasználói oldalak (bejelentkezés kell)
+Útvonal	Oldal	Mobil	Web
+/dashboard	Irányítópult	✅	✅
+/dashboard/listings	Saját termékek	✅	✅
+/dashboard/favorites	Kedvencek	✅	✅
+/dashboard/transactions	Tranzakciók	✅	✅
+/dashboard/purchases	Vásárlások	✅	✅
+/dashboard/sales	Eladások	✅	✅
+/dashboard/reviews	Értékeléseim	✅	✅
+/messages	Üzenetek	✅	✅
+/messages/[conversationId]	Beszélgetés	✅	✅
+/settings/profile	Profil szerkesztés	✅	✅
+/settings/security	Biztonsági beállítások	✅	✅
+/settings/notifications	Értesítések	✅	✅
+/settings/payment	Fizetési módok	✅	✅
+/settings/shipping	Szállítási címek	✅	✅
+Termék menedzsment
+Útvonal	Oldal	Mobil	Web
+/sell	Termék feltöltés	✅	✅
+/sell/[id]/edit	Termék szerkesztés	✅	✅
+/sell/[id]/preview	Termék előnézet	✅	✅
+Fizetés
+Útvonal	Oldal	Mobil	Web
+/checkout/[listingId]	Fizetés	✅	✅
+/checkout/success	Sikeres fizetés	✅	✅
+/checkout/cancel	Megszakított fizetés	✅	✅
+Admin oldalak
+Útvonal	Oldal	Mobil	Web
+/admin	Dashboard	✅	✅
+/admin/users	Felhasználók	❌	✅
+/admin/listings	Termékek moderálása	❌	✅
+/admin/reports	Jelentések	❌	✅
+/admin/ilolit-claims	Ilolit igények	❌	✅
+/admin/categories	Kategóriák	❌	✅
+/admin/transactions	Tranzakciók	❌	✅
+💳 FIZETÉSI MÓDOK RÉSZLETESEN
+1. Bankkártya (Stripe)
+makefile
+Integráció: Stripe Elements vagy Stripe Checkout
+Támogatott kártyák: Visa, Mastercard, Maestro, Amex
+Fizetés: HUF (magyar forint)
+3D Secure: Kötelező (Stripe Radar)
+Visszatérítés: Stripe API-n keresztül
+Kifizetés eladónak: Stripe Connect (Express számla)
+2. PayPal
+makefile
+Integráció: PayPal Checkout SDK
+Gomb: PayPal fizetési gomb (intelligens gomb)
+Pénznem: HUF (PayPal átváltja)
+Visszatérítés: PayPal API
+3. SimplePay (OTP)
+makefile
+Integráció: SimplePay API
+Támogatott: OTP Simple kártya, bankkártya
+One-click: SimplePay tokennel
+4. Utánvét
+css
+Csak bizonyos szállítási módoknál
++ 500 Ft kezelési költség
+Készpénz vagy terminál a futárnál
+5. Google Pay / Apple Pay (jövőbeli)
+rust
+Stripe Gateway-en keresztül
+Wallet token alapú fizetés
+🛡️ ILOLIT – A VÉDŐCSOMAG (teljesen átnevezve!)
+Branding
+vbnet
+Név:            ILOLIT (soha nem "vevőbiztosítás", "buyer protection", "védőcsomag")
+Szlogen:        "Ilolit – Így vásárolj biztonságban!"
+Szín:           Zöld (#10B981) – bizalom, biztonság
+Ikon:           🔵 Pajzs + pipa
+Mindenhol:      "Ilolit védi ezt a vásárlást"
+Működés
+less
+Ilolit díj:     A termék árának 5%-a
+Minimum díj:    200 Ft
+Maximum díj:    5.000 Ft
+Fedezeti idő:   14 nap a kézbesítéstől
+
+MIT FEDEZ?
+✅ A termék nem érkezik meg → teljes visszatérítés
+✅ A termék nem egyezik a leírással → visszatérítés
+✅ A termék sérülten érkezik → visszatérítés
+✅ Hamis termék → visszatérítés
+
+MIT NEM FEDEZ?
+❌ Szándékos károsítás a vevő által
+❌ A termék elkopása / elhasználódása
+❌ Méretbeli eltérés (ha a leírás pontos)
+❌ 14 napon túli reklamáció
+
+IGÉNYLÉS MENETE:
+1. Vevő jelzi a problémát a tranzakció oldalon
+2. Kitölti az Ilolit igénylőlapot (leírás + képek)
+3. Loloit support kivizsgálja (48 órán belül)
+4. Jóváhagyás esetén: automatikus visszatérítés
+5. Elutasítás esetén: indoklás + fellebbezési lehetőség
+UI elemek
+tsx
+// Ilolit Badge (minden termék oldalon)
+<IlolitBadge>
+  <ShieldIcon className="text-[#10B981]" />
+  <span>Ilolit védi ezt a vásárlást</span>
+</IlolitBadge>
+
+// Ilolit Checkbox (checkoutnál)
+<IlolitCheckbox defaultChecked={true}>
+  <p>Ilolit védelem hozzáadása (+{calculatedFee} Ft)</p>
+  <p className="text-sm text-gray-500">
+    14 napos garancia, ha a termék nem érkezne meg, 
+    vagy nem egyezne a leírással
+  </p>
+</IlolitCheckbox>
+
+// Ilolit Banner
+<IlolitBanner>
+  <ShieldCheckIcon />
+  <div>
+    <strong>Ilolit védi a vásárlásod</strong>
+    <p>Ha bármi probléma adódik, a pénzed visszakapod</p>
+  </div>
+</IlolitBanner>
+🔄 WEB + MOBIL SZINKRONIZÁCIÓ (Replit megvalósítás)
+Architektúra
+scss
+┌──────────────────────────────────────────────┐
+│                 REPLIT                        │
+│  ┌─────────────────────────────────────────┐ │
+│  │         NEXT.JS APP (egy kód)           │ │
+│  │                                         │ │
+│  │  Web (SSR) ← → API Routes ← → Mobile   │ │
+│  │                                         │ │
+│  │  Ugyanaz a kód, ugyanaz a backend       │ │
+│  └─────────────────────────────────────────┘ │
+│           │                    │               │
+│           ▼                    ▼               │
+│  ┌──────────────┐   ┌──────────────────┐      │
+│  │ Neon DB      │   │ Cloudflare R2    │      │
+│  │ (PostgreSQL) │   │ (Képek)          │      │
+│  └──────────────┘   └──────────────────┘      │
+└──────────────────────────────────────────────┘
+PWA (Progressive Web App) – Mobil megoldás
+json
+// next.config.js
+{
+  "pwa": {
+    "dest": "public",
+    "register": true,
+    "skipWaiting": true,
+    "runtimeCaching": [
+      {
+        "urlPattern": "/api/*",
+        "handler": "NetworkFirst",
+        "options": { "cacheName": "api-cache" }
+      },
+      {
+        "urlPattern": "/images/*",
+        "handler": "CacheFirst",
+        "options": { "cacheName": "image-cache" }
+      }
+    ]
+  }
+}
+Mobil specifikus funkciók
+tsx
+// Mobil navigáció (bottom tab bar)
+<MobileNav>
+  <NavItem href="/" icon={HomeIcon} label="Főoldal" />
+  <NavItem href="/search" icon={SearchIcon} label="Keresés" />
+  <NavItem href="/sell" icon={PlusCircleIcon} label="Eladás" />
+  <NavItem href="/messages" icon={MessageCircleIcon} label="Üzenetek" />
+  <NavItem href="/dashboard" icon={UserIcon} label="Profil" />
+</MobileNav>
+
+// Mobil gesztusok
+- Swipe left/right: képgaléria lapozás
+- Swipe down: pull-to-refresh
+- Long press: termék gyors műveletek
+- Tap & hold: drag & drop rendezés
+
+// Mobil hardver használat
+- Kamera: termékfotó készítés
+- GPS: hely alapú keresés
+- Gyroscope: virtuális próbafülke (opcionális)
+⚡ REPLIT BEÁLLÍTÁSOK (Secrets)
+env
+# === ADATBÁZIS ===
+DATABASE_URL="postgresql://user:pass@ep-xxx.neon.tech/loloit?sslmode=require"
+
+# === AUTENTIKÁCIÓ ===
+NEXTAUTH_SECRET="your-super-secret-key-here"
+NEXTAUTH_URL="https://loloit.replit.app"
+
+# === GOOGLE AUTH ===
+GOOGLE_CLIENT_ID="xxx.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="xxx"
+
+# === FACEBOOK AUTH ===
+FACEBOOK_CLIENT_ID="xxx"
+FACEBOOK_CLIENT_SECRET="xxx"
+
+# === CLOUDFLARE R2 ===
+R2_ENDPOINT="https://xxx.r2.cloudflarestorage.com"
+R2_ACCESS_KEY_ID="xxx"
+R2_SECRET_ACCESS_KEY="xxx"
+R2_BUCKET_NAME="loloit-images"
+R2_PUBLIC_URL="https://cdn.loloit.hu"
+
+# === STRIPE ===
+STRIPE_SECRET_KEY="sk_live_xxx"
+STRIPE_PUBLISHABLE_KEY="pk_live_xxx"
+STRIPE_WEBHOOK_SECRET="whsec_xxx"
+STRIPE_CONNECT_CLIENT_ID="ca_xxx"
+
+# === PAYPAL ===
+PAYPAL_CLIENT_ID="xxx"
+PAYPAL_CLIENT_SECRET="xxx"
+
+# === SIMPLEPAY ===
+SIMPLEPAY_MERCHANT_ID="xxx"
+SIMPLEPAY_SECRET_KEY="xxx"
+SIMPLEPAY_API_URL="https://api.simplepay.hu/v2"
+
+# === EMAIL ===
+RESEND_API_KEY="re_xxx"
+EMAIL_FROM="noreply@loloit.hu"
+
+# === CLOUDFLARE TURNSTILE ===
+TURNSTILE_SITE_KEY="1x00000000000000000000AA"
+TURNSTILE_SECRET_KEY="0x00000000000000000000AA"
+
+# === NEXT.JS ===
+NEXT_PUBLIC_APP_URL="https://loloit.replit.app"
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_live_xxx"
+NEXT_PUBLIC_TURNSTILE_SITE_KEY="1x00000000000000000000AA"
+NODE_ENV="production"
+📦 TELEPÍTÉSI ÚTMUTATÓ (Replit)
+1. Projekt inicializálása
+bash
+# Létrehozás
+npx create-next-app@latest loloit --typescript --tailwind --app --src-dir --import-alias "@/*"
+
+# Belépés
+cd loloit
+
+# Fő függőségek
+npm install prisma @prisma/client
+npm install next-auth @auth/prisma-adapter bcryptjs
+npm install @aws-sdk/client-s3 @aws-sdk/s3-request-presigner
+npm install @stripe/stripe-js @stripe/react-stripe-js stripe
+npm install @paypal/react-paypal-js
+npm install @tanstack/react-query zustand
+npm install framer-motion
+npm install react-dropzone react-easy-crop
+npm install lucide-react clsx tailwind-merge class-variance-authority
+npm install react-hook-form zod @hookform/resolvers
+npm install resend
+
+# Shadcn/ui telepítés
+npx shadcn@latest init
+npx shadcn@latest add button card input dialog dropdown-menu
+npx shadcn@latest add toast sheet tabs select
+npx shadcn@latest add avatar badge checkbox switch
+npx shadcn@latest add separator skeleton tooltip progress
+
+# PWA támogatás
+npm install next-pwa
+
+# Kiegészítők
+npm install date-fns @radix-ui/react-accordion
+npm install @radix-ui/react-slider @radix-ui/react-popover
+npm install embla-carousel-react
+npm install react-intersection-observer
+npm install sonner  # toast értesítések
+2. Prisma inicializálás
+bash
+npx prisma init
+# Másold be a teljes Prisma sémát a schema.prisma fájlba
+npx prisma generate
+npx prisma db push
+3. Seed adatbázis (kategóriák)
+bash
+# Készíts egy seed.ts fájlt az összes kategóriával
+# és futtasd:
+npx prisma db seed
+4. Indítás
+bash
+npm run dev
+# A Replit detectálja és futatja az appot
+🏁 PRIORITÁSI TERV (MVP → Teljes)
+Fázis 1: ALAPOK (1. hét)
+scss
+- [x] Next.js projekt beállítása
+- [x] Prisma séma + adatbázis
+- [x] Autentikáció (regisztráció, bejelentkezés)
+- [x] Kategória rendszer (14 főkategória + alkategóriák)
+- [x] Termék feltöltés (szöveg + képek R2-be)
+- [x] Böngészés / keresés
+- [x] Termék részletek oldal
+- [x] Reszponzív design (mobil + web)
+Fázis 2: FELHASZNÁLÓI ÉLMÉNY (2. hét)
+scss
+- [x] Profil oldal (saját + mások)
+- [x] Profil szerkesztés
+- [x] Kedvencek
+- [x] Termék szerkesztés / törlés
+- [x] Keresés szűrőkkel (kategória, ár, állapot)
+- [x] Végtelen görgetés
+- [x] Képgaléria (swipe, zoom)
+Fázis 3: ILOLIT + FIZETÉS (3. hét)
+scss
+- [x] Ilolit modell + UI (badge, banner, checkbox)
+- [x] Stripe fizetés (bankkártya)
+- [x] Ilolit díj kalkuláció
+- [x] Checkout folyamat
+- [x] Tranzakció státusz kezelés
+- [x] Szállítási cím megadása
+Fázis 4: KOMMUNIKÁCIÓ (4. hét)
+scss
+- [x] Üzenetküldő rendszer
+- [x] Alkudozás (ajánlat küldés)
+- [x] Beszélgetések listája
+- [x] Értesítések (in-app + email)
+- [x] Real-time üzenetek (WebSocket / Pusher)
+Fázis 5: KIÉPÍTÉS (5. hét)
+scss
+- [x] PayPal fizetés
+- [x] SimplePay fizetés
+- [x] Utánvét opció
+- [x] Értékelések (1-5 csillag + szöveg)
+- [x] Tranzakciók oldal (vásárlások + eladások)
+- [x] Ilolit igénylés (claim)
+- [x] Jelentés rendszer
+Fázis 6: ADMIN + BIZTONSÁG (6. hét)
+scss
+- [x] Admin dashboard
+- [x] Termék moderálás
+- [x] Felhasználó kezelés (ban, verify)
+- [x] Jelentések kezelése
+- [x] Ilolit igények kezelése
+- [x] Rate limiting
+- [x] GDPR kompatibilitás
+Fázis 7: MOBIL + PWA (7. hét)
+css
+- [x] PWA manifest + Service Worker
+- [x] Mobil navigáció (bottom tab bar)
+- [x] Push notification
+- [x] Offline támogatás
+- [x] Add to Homescreen
+- [x] Mobil kamera használat
+- [x] Mobil optimalizálás (töltési idők)
+Fázis 8: SKÁLÁZÁS (8. hét)
+scss
+- [x] Kép optimalizálás (WebP, AVIF)
+- [x] CDN cache (Cloudflare)
+- [x] Adatbázis indexek optimalizálása
+- [x] ISR statikus oldalakhoz
+- [x] SEO optimalizálás
+- [x] Teljesítmény monitoring
+- [x] Load tesztek
+📱 MOBIL SZINKRONIZÁCIÓ RÉSZLETESEN
+Hogyan fut ugyanaz a kód weben és mobilban?
+tsx
+// 1. Reszponzív layout – ugyanaz a komponens, máshogy néz ki
+export function Navigation() {
+  const isMobile = useIsMobile(); // hook: window width < 768
+  
+  if (isMobile) {
+    return <MobileBottomNav />;
+  }
+  return <DesktopTopNav />;
+}
+
+// 2. Mobil detektálás (hook)
+export function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(false);
+  
+  useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
+  
+  return isMobile;
+}
+
+// 3. PWA konfiguráció
+// public/manifest.json
+{
+  "name": "Loloit",
+  "short_name": "Loloit",
+  "description": "Adj új életet a holmijaidnak!",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#7C5BF0",
+  "theme_color": "#7C5BF0",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
+
+// 4. Service Worker (next-pwa konfig)
+// next.config.js
+const withPWA = require('next-pwa')({
+  dest: 'public',
+  register: true,
+  skipWaiting: true,
+  runtimeCaching: [
+    {
+      urlPattern: /^https?:\/\/loloit\.replit\.app\/api\/.*/,
+      handler: 'NetworkFirst',
+      options: {
+        cacheName: 'loloit-api',
+        expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 }
+      }
+    },
+    {
+      urlPattern: /^https?:\/\/cdn\.loloit\.hu\/.*/,
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'loloit-images',
+        expiration: { maxEntries: 200, maxAgeSeconds: 60 * 60 * 24 * 30 }
+      }
+    }
+  ]
+});
+
+module.exports = withPWA({
+  // ... rest of config
+});
+☁️ CLOUDFLARE INTEGRÁCIÓ
+R2 Kép feltöltés (API Route)
+typescript
+// src/app/api/upload/route.ts
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+
+const s3 = new S3Client({
+  region: "auto",
+  endpoint: process.env.R2_ENDPOINT,
+  credentials: {
+    accessKeyId: process.env.R2_ACCESS_KEY_ID!,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
+  },
+});
+
+export async function POST(req: Request) {
+  const formData = await req.formData();
+  const file = formData.get("file") as File;
+  
+  const buffer = Buffer.from(await file.arrayBuffer());
+  const key = `listings/${crypto.randomUUID()}-${file.name}`;
+  
+  await s3.send(new PutObjectCommand({
+    Bucket: process.env.R2_BUCKET_NAME,
+    Key: key,
+    Body: buffer,
+    ContentType: file.type,
+  }));
+  
+  return Response.json({ 
+    url: `${process.env.R2_PUBLIC_URL}/${key}` 
+  });
+}
+Kép optimalizálás (Cloudflare Worker)
+javascript
+// Cloudflare Worker – képátméretezés
+export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const image = url.searchParams.get('image');
+    const width = url.searchParams.get('width') || 800;
+    
+    // Átméretezés + WebP konvertálás
+    const resized = await fetch(`https://cdn.loloit.hu/${image}?width=${width}&format=webp`);
+    
+    return new Response(resized.body, {
+      headers: {
+        'Content-Type': 'image/webp',
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      }
+    });
+  }
+}
+🤖 REPLIT SPECIFIKUS TIPPEK
+1. Replit Secrets
+css
+Minden érzékeny adatot a Replit Secrets-ben tárolj
+(Environment Variables beállításoknál a Replit UI-ban)
+2. Replit Autoscale
+bash
+Ha a projekt nő, használd a "Always On" opciót
+Replit Paid plan: $20/hó – 8GB RAM, 2 CPU
+3. Collaboration
+bash
+A Replit multi-player módban többen is fejleszthettek
+Share link: https://replit.com/@felhasznalonev/loloit
+4. Database
+less
+Neon DB: https://neon.tech (ingyenes tier)
+Kapcsolódj Replit-hez a DATABASE_URL secret-tel
+5. Domain
+yaml
+Vásárolj domaint: loloit.hu
+Cloudflare DNS: proxyd (narancs felhő)
+Replit Custom Domain beállítás
+6. Git Szinkron
+makefile
+Replit automatikusan szinkronizál GitHub-bal
+Push: minden mentésnél
+Pull: main branch-ről
+🎯 ÖSSZEFOGLALÁS – CHECKLIST
+A projekt kész, ha az alábbiak mind működnek:
+
+scss
+[✅] Loloit név + branding mindenhol
+[✅] Ilolit védőcsomag (sehol nem "vevőbiztosítás")
+[✅] 14 főkategória + összes alkategória
+[✅] Regisztráció / bejelentkezés (email + Google + Facebook)
+[✅] Profil létrehozás és szerkesztés
+[✅] Termék feltöltés képekkel (Cloudflare R2)
+[✅] Termék böngészés kategóriák szerint
+[✅] Keresés szűrőkkel
+[✅] Termék részletek oldal képekkel
+[✅] Kedvencek
+[✅] Üzenetküldés eladónak
+[✅] Alkudozás
+[✅] Ilolit védelem be/kikapcsolása
+[✅] Fizetés (Stripe bankkártya)
+[✅] Fizetés (PayPal)
+[✅] Fizetés (SimplePay)
+[✅] Tranzakció kezelés
+[✅] Szállítási cím
+[✅] Értékelés vásárlás után
+[✅] Ilolit igénylés (claim)
+[✅] Jelentés rendszer
+[✅] Értesítések (in-app + email)
+[✅] Admin felület
+[✅] PWA (mobilra letölthető)
+[✅] Web + mobil szinkron (egy backend, egy kód)
+[✅] Reszponzív design (320px - 1920px)
+Ez a prompt alapján egy teljes, weben és mobilon is működő Loloit piactér építhető Replitben, Cloudflare R2-vel, Ilolit védelemmel és 3 féle fizetési móddal.
+
+Ha bármelyik részhez konkrét implementációs segítség kell (például a Stripe fizetés pontos kódja, a Prisma seed fájl a kategóriákkal, vagy a PWA beállítás), nyugodtan kérdezz! 🚀
+
+legyenek ugyanúgy szűrők ár, méret, állapot. Legyenek tömeges kedvezmények ha 2vagy több  darabot rendel ugyanattól, legyen csomagküldés kedvezmény
+DeepSeek-V4-Flash
+Tökéletes, ezek nagyon fontos funkciók! Kiegészítem a promptot a szűrőkkel, tömeges kedvezménnyel és csomagküldés kedvezménnyel.
+
+🚀 LOLOIT – KIEGÉSZÍTŐ FUNKCIÓK
+1. 📊 SZŰRŐK (ár, méret, állapot) – Teljes implementáció
+Szűrő panel felépítése
+less
+┌─────────────────────────────────────┐
+│ 🔍 SZŰRÉS                           │
+├─────────────────────────────────────┤
+│                                     │
+│ [Kategória] ▼                       │
+│ ┌─────────────────────────────────┐ │
+│ │ ☐ Női ruha                      │ │
+│ │ ☐ Férfi ruha                    │ │
+│ │ ☐ Gyerekruha                    │ │
+│ │ ...                             │ │
+│ └─────────────────────────────────┘ │
+│                                     │
+│ [Állapot] ☐ Több választás          │
+│ ┌─────────────────────────────────┐ │
+│ │ ☐ Új, címkés                    │ │
+│ │ ☐ Új, címke nélkül              │ │
+│ │ ☐ Mint új                       │ │
+│ │ ☐ Jó állapotú                   │ │
+│ │ ☐ Elfogadható                   │ │
+│ └─────────────────────────────────┘ │
+│                                     │
+│ [Ár]                                │
+│ ┌─────────┐ ──── ┌─────────┐       │
+│ │ 0 Ft    │      │ 500 000 │       │
+│ └─────────┘      └─────────┘       │
+│   Minimum          Maximum          │
+│                                     │
+│ [Méret] ☐ Több választás            │
+│ ┌─────────────────────────────────┐ │
+│ │ NŐI:                            │ │
+│ │ ☐ XS  ☐ S  ☐ M  ☐ L  ☐ XL     │ │
+│ │ ☐ XXL ☐ 3XL ☐ 4XL ☐ 5XL       │ │
+│ │ FÉRFI:                          │ │
+│ │ ☐ S  ☐ M  ☐ L  ☐ XL ☐ XXL     │ │
+│ │ ☐ 3XL                           │ │
+│ │ GYEREK:                          │ │
+│ │ ☐ 50 ☐ 56 ☐ 62 ☐ 68 ☐ 74       │ │
+│ │ ☐ 80 ☐ 86 ☐ 92 ☐ 98 ☐ 104     │ │
+│ │ ☐ 110 ☐ 116 ☐ 122 ☐ 128 ☐ 134 │ │
+│ │ ☐ 140 ☐ 146 ☐ 152 ☐ 158 ☐ 164 │ │
+│ │ ...                             │ │
+│ └─────────────────────────────────┘ │
+│                                     │
+│ [Márka]                              │
+│ ┌─────────────────────────────────┐ │
+│ │ Keresés...                      │ │
+│ │ ☐ Nike                          │ │
+│ │ ☐ Adidas                        │ │
+│ │ ☐ Zara                          │ │
+│ │ ☐ H&M                           │ │
+│ │ ☐ Gucci                         │ │
+│ │ ... + 127 másik                 │ │
+│ └─────────────────────────────────┘ │
+│                                     │
+│ [Szín]                              │
+│ ┌─────────────────────────────────┐ │
+│ │ 🔴 🟠 🟡 🟢 🔵 🟣              │ │
+│ │ ⚫ ⚪ 🟤                          │ │
+│ │ Fehér  Fekete  Piros            │ │
+│ │ Kék    Zöld    Sárga            │ │
+│ │ Rózsaszín Lila  Narancs         │ │
+│ │ Szürke  Barna  Többszínű        │ │
+│ └─────────────────────────────────┘ │
+│                                     │
+│ [Hely / Város]                       │
+│ ┌─────────────────────────────────┐ │
+│ │ Budapest                        │ │
+│ │ ☐ I. kerület                    │ │
+│ │ ☐ II. kerület                   │ │
+│ │ ☐ III. kerület                  │ │
+│ │ ...                             │ │
+│ │ Debrecen                        │ │
+│ │ Szeged                          │ │
+│ │ Pécs                            │ │
+│ │ ...                             │ │
+│ └─────────────────────────────────┘ │
+│                                     │
+│ [Csomagkedvezmény]                   │
+│ ┌─────────────────────────────────┐ │
+│ │ ☐ Csak tömeges ajánlatok       │ │
+│ │ ☐ Csak csomagkedvezmény         │ │
+│ └─────────────────────────────────┘ │
+│                                     │
+│ ┌──────────┐  ┌──────────────┐     │
+│ │ ALKALMAZ  │  │ ÖSSZES TÖRLÉS│     │
+│ └──────────┘  └──────────────┘     │
+└─────────────────────────────────────┘
+Prisma séma kiegészítés (méretek és színek)
+prisma
+// ====== MÉRET RENDSZER ======
+model Size {
+  id          String   @id @default(cuid())
+  category    String      // "női_felső", "női_nadrág", "férfi_cipő", "gyerek" stb.
+  sizeType    String      // "letter" (S/M/L), "number" (36/38/40), "numeric" (50/56/62)
+  label       String      // "S", "M", "38", "74" stb.
+  sortOrder   Int      @default(0)
+  
+  listingSizes ListingSize[]
+}
+
+model ListingSize {
+  id         String   @id @default(cuid())
+  listingId  String
+  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  sizeId     String
+  size       Size     @relation(fields: [sizeId], references: [id])
+  quantity   Int      @default(1)  // hány darab van ebből a méretből
+
+  @@unique([listingId, sizeId])
+  @@index([sizeId])
+}
+
+// ====== SZÍN RENDSZER ======
+model Color {
+  id         String   @id @default(cuid())
+  name       String      // "piros", "kék", "zöld"
+  hex        String      // "#FF0000"
+  category   String?     // melyik kategóriában használható
+  
+  listingColors ListingColor[]
+}
+
+model ListingColor {
+  id         String   @id @default(cuid())
+  listingId  String
+  listing    Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  colorId    String
+  color      Color    @relation(fields: [colorId], references: [id])
+
+  @@unique([listingId, colorId])
+  @@index([colorId])
+}
+Szűrő API végpont
+typescript
+// src/app/api/listings/route.ts
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  
+  const filters = {
+    // Kategória
+    category: searchParams.get('category'),
+    subcategory: searchParams.get('subcategory'),
+    
+    // Állapot
+    conditions: searchParams.getAll('condition'), // ["NEW_WITH_TAG", "VERY_GOOD"]
+    
+    // Ár
+    minPrice: searchParams.get('minPrice') ? Number(searchParams.get('minPrice')) : undefined,
+    maxPrice: searchParams.get('maxPrice') ? Number(searchParams.get('maxPrice')) : undefined,
+    
+    // Méret
+    sizes: searchParams.getAll('size'), // ["S", "M", "L"]
+    
+    // Szín
+    colors: searchParams.getAll('color'), // ["piros", "kék"]
+    
+    // Márka
+    brands: searchParams.getAll('brand'), // ["Nike", "Adidas"]
+    
+    // Hely
+    location: searchParams.get('location'),
+    
+    // Csomagkedvezmény szűrő
+    hasBulkDiscount: searchParams.get('bulk') === 'true',
+    hasBundleDiscount: searchParams.get('bundle') === 'true',
+    
+    // Keresés
+    search: searchParams.get('q'),
+    
+    // Rendezés
+    sort: searchParams.get('sort') || 'newest', // "newest", "cheapest", "expensive", "popular"
+    
+    // Lapozás
+    page: Number(searchParams.get('page')) || 1,
+    limit: Number(searchParams.get('limit')) || 20,
+  };
+  
+  // Prisma lekérdezés
+  const where: any = {
+    status: 'ACTIVE',
+    isSold: false,
+  };
+  
+  if (filters.category) {
+    where.category = { slug: filters.category };
+  }
+  
+  if (filters.conditions?.length) {
+    where.condition = { in: filters.conditions };
+  }
+  
+  if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
+    where.price = {};
+    if (filters.minPrice !== undefined) where.price.gte = filters.minPrice;
+    if (filters.maxPrice !== undefined) where.price.lte = filters.maxPrice;
+  }
+  
+  if (filters.sizes?.length) {
+    where.listingSizes = {
+      some: {
+        size: {
+          label: { in: filters.sizes }
+        }
+      }
+    };
+  }
+  
+  if (filters.colors?.length) {
+    where.listingColors = {
+      some: {
+        color: {
+          name: { in: filters.colors }
+        }
+      }
+    };
+  }
+  
+  if (filters.brands?.length) {
+    where.brand = { in: filters.brands };
+  }
+  
+  if (filters.location) {
+    where.user = { location: { contains: filters.location } };
+  }
+  
+  // Szűrés tömeges/csomag kedvezményre
+  if (filters.hasBulkDiscount) {
+    where.bulkDiscount = { isNot: null };
+  }
+  if (filters.hasBundleDiscount) {
+    where.bundleDiscount = { isNot: null };
+  }
+  
+  if (filters.search) {
+    where.OR = [
+      { title: { contains: filters.search, mode: 'insensitive' } },
+      { description: { contains: filters.search, mode: 'insensitive' } },
+      { brand: { contains: filters.search, mode: 'insensitive' } },
+    ];
+  }
+  
+  // Rendezés
+  let orderBy: any = { createdAt: 'desc' };
+  switch (filters.sort) {
+    case 'cheapest': orderBy = { price: 'asc' }; break;
+    case 'expensive': orderBy = { price: 'desc' }; break;
+    case 'popular': orderBy = { viewCount: 'desc' }; break;
+    default: orderBy = { createdAt: 'desc' };
+  }
+  
+  const [listings, total] = await Promise.all([
+    prisma.listing.findMany({
+      where,
+      orderBy,
+      skip: (filters.page - 1) * filters.limit,
+      take: filters.limit,
+      include: {
+        images: { orderBy: { order: 'asc' }, take: 1 },
+        user: { select: { id: true, username: true, avatarUrl: true, rating: true, location: true } },
+        category: { select: { name: true, slug: true } },
+        subcategory: { select: { name: true, slug: true } },
+        listingSizes: { include: { size: true } },
+        listingColors: { include: { color: true } },
+        bulkDiscount: true,
+        bundleDiscount: true,
+        _count: { select: { favorites: true } },
+      },
+    }),
+    prisma.listing.count({ where }),
+  ]);
+  
+  return Response.json({
+    listings,
+    pagination: {
+      page: filters.page,
+      limit: filters.limit,
+      total,
+      totalPages: Math.ceil(total / filters.limit),
+    },
+    appliedFilters: filters,
+  });
+}
+Szűrő komponens (React)
+tsx
+// src/components/search/FilterPanel.tsx
+'use client';
+
+import { useState } from 'react';
+import { Slider } from '@/components/ui/slider';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Search, X, SlidersHorizontal, ChevronDown } from 'lucide-react';
+
+interface FilterPanelProps {
+  onApplyFilters: (filters: FilterState) => void;
+  activeFilters: FilterState;
+}
+
+interface FilterState {
+  category?: string;
+  conditions: string[];
+  minPrice?: number;
+  maxPrice?: number;
+  sizes: string[];
+  colors: string[];
+  brands: string[];
+  location?: string;
+  hasBulkDiscount?: boolean;
+  hasBundleDiscount?: boolean;
+  sort: string;
+  search?: string;
+}
+
+const CONDITIONS = [
+  { value: 'NEW_WITH_TAG', label: 'Új, címkés' },
+  { value: 'NEW_WITHOUT_TAG', label: 'Új, címke nélkül' },
+  { value: 'VERY_GOOD', label: 'Mint új' },
+  { value: 'GOOD', label: 'Jó állapotú' },
+  { value: 'ACCEPTABLE', label: 'Elfogadható' },
+];
+
+const COLORS = [
+  { name: 'Fehér', hex: '#FFFFFF' },
+  { name: 'Fekete', hex: '#000000' },
+  { name: 'Piros', hex: '#FF0000' },
+  { name: 'Kék', hex: '#0000FF' },
+  { name: 'Zöld', hex: '#00FF00' },
+  { name: 'Sárga', hex: '#FFFF00' },
+  { name: 'Rózsaszín', hex: '#FF69B4' },
+  { name: 'Lila', hex: '#800080' },
+  { name: 'Narancs', hex: '#FFA500' },
+  { name: 'Szürke', hex: '#808080' },
+  { name: 'Barna', hex: '#8B4513' },
+  { name: 'Többszínű', hex: 'linear-gradient' },
+];
+
+// Size kategóriák
+const SIZES = {
+  'női_felső': ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'],
+  'női_nadrág': ['34', '36', '38', '40', '42', '44', '46', '48'],
+  'női_cipő': ['35', '36', '37', '38', '39', '40', '41', '42'],
+  'férfi_felső': ['S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL'],
+  'férfi_nadrág': ['44', '46', '48', '50', '52', '54', '56'],
+  'férfi_cipő': ['39', '40', '41', '42', '43', '44', '45', '46', '47'],
+  'gyerek': ['50', '56', '62', '68', '74', '80', '86', '92', '98', '104', '110', '116', '122', '128', '134', '140', '146', '152', '158', '164'],
+};
+
+export function FilterPanel({ onApplyFilters, activeFilters }: FilterPanelProps) {
+  const [localFilters, setLocalFilters] = useState<FilterState>(activeFilters);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set(['category', 'condition', 'price']));
+  
+  const toggleSection = (section: string) => {
+    setExpandedSections(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(section)) newSet.delete(section);
+      else newSet.add(section);
+      return newSet;
+    });
+  };
+  
+  const activeFilterCount = [
+    localFilters.conditions.length,
+    localFilters.sizes.length,
+    localFilters.colors.length,
+    localFilters.brands.length,
+    localFilters.minPrice || localFilters.maxPrice ? 1 : 0,
+  ].reduce((a, b) => a + b, 0);
+  
+  return (
+    <div className="w-full max-w-xs bg-white rounded-xl shadow-sm border border-gray-200 p-4 space-y-4">
+      {/* Fejléc */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <SlidersHorizontal className="w-5 h-5 text-gray-700" />
+          <h3 className="font-semibold text-lg">Szűrők</h3>
+          {activeFilterCount > 0 && (
+            <Badge variant="secondary" className="ml-1">
+              {activeFilterCount}
+            </Badge>
+          )}
+        </div>
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          onClick={() => {
+            setLocalFilters({
+              category: undefined,
+              conditions: [],
+              minPrice: undefined,
+              maxPrice: undefined,
+              sizes: [],
+              colors: [],
+              brands: [],
+              location: undefined,
+              hasBulkDiscount: false,
+              hasBundleDiscount: false,
+              sort: 'newest',
+              search: '',
+            });
+          }}
+        >
+          <X className="w-4 h-4 mr-1" />
+          Törlés
+        </Button>
+      </div>
+      
+      {/* ÁLLAPOT SZŰRŐ */}
+      <FilterSection 
+        title="Állapot" 
+        isExpanded={expandedSections.has('condition')}
+        onToggle={() => toggleSection('condition')}
+      >
+        <div className="space-y-2">
+          {CONDITIONS.map(condition => (
+            <label key={condition.value} className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
+              <Checkbox 
+                checked={localFilters.conditions.includes(condition.value)}
+                onCheckedChange={(checked) => {
+                  setLocalFilters(prev => ({
+                    ...prev,
+                    conditions: checked 
+                      ? [...prev.conditions, condition.value]
+                      : prev.conditions.filter(c => c !== condition.value)
+                  }));
+                }}
+              />
+              <span className="text-sm">{condition.label}</span>
+            </label>
+          ))}
+        </div>
+      </FilterSection>
+      
+      {/* ÁR SZŰRŐ */}
+      <FilterSection 
+        title="Ár (Ft)" 
+        isExpanded={expandedSections.has('price')}
+        onToggle={() => toggleSection('price')}
+      >
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <Input 
+              type="number" 
+              placeholder="Minimum" 
+              value={localFilters.minPrice || ''}
+              onChange={(e) => setLocalFilters(prev => ({ ...prev, minPrice: Number(e.target.value) || undefined }))}
+              className="w-full"
+            />
+            <span className="flex items-center text-gray-400">–</span>
+            <Input 
+              type="number" 
+              placeholder="Maximum" 
+              value={localFilters.maxPrice || ''}
+              onChange={(e) => setLocalFilters(prev => ({ ...prev, maxPrice: Number(e.target.value) || undefined }))}
+              className="w-full"
+            />
+          </div>
+          <Slider 
+            defaultValue={[0, 500000]} 
+            max={500000} 
+            step={1000}
+            value={[localFilters.minPrice || 0, localFilters.maxPrice || 500000]}
+            onValueChange={([min, max]) => setLocalFilters(prev => ({ ...prev, minPrice: min, maxPrice: max }))}
+            className="my-4"
+          />
+          <div className="flex justify-between text-xs text-gray-500">
+            <span>0 Ft</span>
+            <span>500 000 Ft</span>
+          </div>
+        </div>
+      </FilterSection>
+      
+      {/* MÉRET SZŰRŐ */}
+      <FilterSection 
+        title="Méret" 
+        isExpanded={expandedSections.has('size')}
+        onToggle={() => toggleSection('size')}
+      >
+        <div className="space-y-3">
+          {Object.entries(SIZES).map(([category, sizes]) => (
+            <div key={category}>
+              <p className="text-xs font-medium text-gray-500 uppercase mb-2">
+                {category.replace('_', ' ')}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {sizes.map(size => (
+                  <button
+                    key={size}
+                    onClick={() => {
+                      setLocalFilters(prev => ({
+                        ...prev,
+                        sizes: prev.sizes.includes(size)
+                          ? prev.sizes.filter(s => s !== size)
+                          : [...prev.sizes, size]
+                      }));
+                    }}
+                    className={`px-2.5 py-1 text-xs rounded-md border transition-all ${
+                      localFilters.sizes.includes(size)
+                        ? 'bg-primary text-white border-primary'
+                        : 'bg-white text-gray-700 border-gray-200 hover:border-primary hover:text-primary'
+                    }`}
+                  >
+                    {size}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </FilterSection>
+      
+      {/* SZÍN SZŰRŐ */}
+      <FilterSection 
+        title="Szín" 
+        isExpanded={expandedSections.has('color')}
+        onToggle={() => toggleSection('color')}
+      >
+        <div className="grid grid-cols-6 gap-2">
+          {COLORS.map(color => (
+            <button
+              key={color.name}
+              title={color.name}
+              onClick={() => {
+                setLocalFilters(prev => ({
+                  ...prev,
+                  colors: prev.colors.includes(color.name)
+                    ? prev.colors.filter(c => c !== color.name)
+                    : [...prev.colors, color.name]
+                }));
+              }}
+              className={`w-8 h-8 rounded-full border-2 transition-all ${
+                localFilters.colors.includes(color.name)
+                  ? 'border-primary scale-110'
+                  : 'border-gray-200 hover:border-gray-400'
+              }`}
+              style={{ 
+                backgroundColor: color.hex === '#FFFFFF' ? '#fff' : color.hex,
+                backgroundImage: color.hex === 'linear-gradient' 
+                  ? 'linear-gradient(45deg, red, blue, green, yellow, purple)' 
+                  : undefined,
+              }}
+            />
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-1.5 mt-2">
+          {COLORS.map(color => (
+            <button
+              key={color.name}
+              onClick={() => {
+                setLocalFilters(prev => ({
+                  ...prev,
+                  colors: prev.colors.includes(color.name)
+                    ? prev.colors.filter(c => c !== color.name)
+                    : [...prev.colors, color.name]
+                }));
+              }}
+              className={`px-2 py-0.5 text-xs rounded-full border ${
+                localFilters.colors.includes(color.name)
+                  ? 'bg-primary text-white border-primary'
+                  : 'bg-white text-gray-600 border-gray-200'
+              }`}
+            >
+              {color.name}
+            </button>
+          ))}
+        </div>
+      </FilterSection>
+      
+      {/* AJÁNLATOK / KEDVEZMÉNY SZŰRŐ */}
+      <FilterSection 
+        title="Ajánlatok" 
+        isExpanded={expandedSections.has('offers')}
+        onToggle={() => toggleSection('offers')}
+      >
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
+            <Checkbox 
+              checked={localFilters.hasBulkDiscount || false}
+              onCheckedChange={(checked) => {
+                setLocalFilters(prev => ({ ...prev, hasBulkDiscount: !!checked }));
+              }}
+            />
+            <span className="text-sm">Tömeges kedvezmény (2+ darab)</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 p-1 rounded">
+            <Checkbox 
+              checked={localFilters.hasBundleDiscount || false}
+              onCheckedChange={(checked) => {
+                setLocalFilters(prev => ({ ...prev, hasBundleDiscount: !!checked }));
+              }}
+            />
+            <span className="text-sm">Csomagküldés kedvezmény</span>
+          </label>
+        </div>
+      </FilterSection>
+      
+      {/* ALKALMAZÁS GOMB */}
+      <Button 
+        className="w-full bg-primary hover:bg-primary-dark text-white"
+        onClick={() => onApplyFilters(localFilters)}
+      >
+        Szűrők alkalmazása
+        {activeFilterCount > 0 && (
+          <Badge variant="secondary" className="ml-2 bg-white/20">
+            {activeFilterCount}
+          </Badge>
+        )}
+      </Button>
+    </div>
+  );
+}
+
+// FilterSection komponens
+function FilterSection({ 
+  title, 
+  isExpanded, 
+  onToggle, 
+  children 
+}: { 
+  title: string; 
+  isExpanded: boolean; 
+  onToggle: () => void; 
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="border-b border-gray-100 pb-3">
+      <button 
+        onClick={onToggle}
+        className="flex items-center justify-between w-full py-2 text-sm font-medium text-gray-900 hover:text-primary transition-colors"
+      >
+        {title}
+        <ChevronDown className={`w-4 h-4 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+      </button>
+      {isExpanded && (
+        <div className="mt-2 animate-slideDown">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
+2. 📦 TÖMEGES KEDVEZMÉNY (Bulk Discount)
+Ha a vevő 2 vagy több darabot rendel ugyanattól az eladótól.
+
+Adatbázis modell
+prisma
+model BulkDiscount {
+  id              String   @id @default(cuid())
+  listingId       String   @unique
+  listing         Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  
+  // Tömeges kedvezmény szabályok
+  isEnabled       Boolean  @default(false)
+  
+  // 2 darabos kedvezmény
+  discount2       Float?      // pl. 10 = 10% kedvezmény 2 darabra
+  discount2Type   String?     // "percentage" vagy "fixed" (százalék vagy fix összeg)
+  
+  // 3 darabos kedvezmény
+  discount3       Float?
+  discount3Type   String?
+  
+  // 4+ darabos kedvezmény (egyedi)
+  discount4Plus   Float?
+  discount4PlusType String?
+  minItems4Plus   Int?        // minimum darabszám 4+ esetén
+  maxItems4Plus   Int?        // maximum darabszám, ameddig érvényes
+  
+  // Maximum kedvezmény (védi az eladót)
+  maxDiscountPercent Float?   // max pl. 50% kedvezmény összesen
+  maxDiscountAmount  Float?   // max pl. 50.000 Ft kedvezmény összesen
+  
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+}
+UI – Eladó beállíthatja a feltöltésnél
+less
+┌──────────────────────────────────────────────┐
+│ 📦 TÖMEGES KEDVEZMÉNY                         │
+│                                               │
+│ Ha a vevő több darabot vásárol tőled,         │
+│ adj kedvezményt a nagyobb rendelésekre!       │
+│                                               │
+│ [🔄] Tömeges kedvezmény bekapcsolása          │
+│                                               │
+│ ┌────────────────────────────────────┐        │
+│ │ 2 darab:   [10] % kedvezmény      │        │
+│ │ 3 darab:   [15] % kedvezmény      │        │
+│ │ 4+ darab:  [20] % (minimum 4 db) │        │
+│ │                                       │        │
+│ │ Maximum kedvezmény: [50] %           │        │
+│ └────────────────────────────────────┘        │
+│                                               │
+│ Előnézet:                                      │
+│ ┌────────────────────────────────────────┐    │
+│ │ 1 db: 10.000 Ft                        │    │
+│ │ 2 db: 18.000 Ft (-10%)                 │    │
+│ │ 3 db: 25.500 Ft (-15%)                 │    │
+│ │ 4 db: 32.000 Ft (-20%)                 │    │
+│ └────────────────────────────────────────┘    │
+└──────────────────────────────────────────────┘
+UI – Vevő látja a termék oldalon
+scss
+┌──────────────────────────────────────────────┐
+│                                               │
+│  👗 Zara gyapjúkabát                          │
+│  10.000 Ft                                    │
+│                                               │
+│  ┌────────────────────────────────────────┐   │
+│  │ 📦 TÖMEGES KEDVEZMÉNY                   │   │
+│  │                                         │   │
+│  │  Vegyél többet ugyanattól az eladótól!  │   │
+│  │                                         │   │
+│  │  [2 db]  → 9.000 Ft/db (-10%)          │   │
+│  │  [3 db]  → 8.500 Ft/db (-15%)          │   │
+│  │  [4 db]  → 8.000 Ft/db (-20%)          │   │
+│  │                                         │   │
+│  │  ┌────────────────────┐                 │   │
+│  │  │ Mennyiség:  [2] ▼  │                 │   │
+│  │  └────────────────────┘                 │   │
+│  │                                         │   │
+│  │  💰 Végösszeg: 18.000 Ft (-10%)         │   │
+│  │                                         │   │
+│  │  [🛒 Kosárba teszem]                     │   │
+│  └────────────────────────────────────────┘   │
+│                                               │
+└──────────────────────────────────────────────┘
+Backend logika – kedvezmény számítás
+typescript
+// src/lib/pricing.ts
+
+interface DiscountResult {
+  originalPrice: number;
+  discountPercent: number;
+  discountAmount: number;
+  finalPrice: number;
+  finalUnitPrice: number;
+}
+
+export function calculateBulkDiscount(
+  unitPrice: number,
+  quantity: number,
+  bulkDiscount: {
+    discount2?: number | null;
+    discount2Type?: string | null;
+    discount3?: number | null;
+    discount3Type?: string | null;
+    discount4Plus?: number | null;
+    discount4PlusType?: string | null;
+    minItems4Plus?: number | null;
+    maxDiscountPercent?: number | null;
+    maxDiscountAmount?: number | null;
+  } | null
+): DiscountResult {
+  
+  const originalPrice = unitPrice * quantity;
+  
+  if (!bulkDiscount || !bulkDiscount.isEnabled) {
+    return {
+      originalPrice,
+      discountPercent: 0,
+      discountAmount: 0,
+      finalPrice: originalPrice,
+      finalUnitPrice: unitPrice,
+    };
+  }
+  
+  let discountPercent = 0;
+  
+  // Melyik kedvezmény érvényes?
+  if (quantity >= 4 && bulkDiscount.discount4Plus) {
+    discountPercent = bulkDiscount.discount4PlusType === 'fixed'
+      ? (bulkDiscount.discount4Plus / unitPrice) * 100
+      : bulkDiscount.discount4Plus;
+  } else if (quantity >= 3 && bulkDiscount.discount3) {
+    discountPercent = bulkDiscount.discount3Type === 'fixed'
+      ? (bulkDiscount.discount3 / unitPrice) * 100
+      : bulkDiscount.discount3;
+  } else if (quantity >= 2 && bulkDiscount.discount2) {
+    discountPercent = bulkDiscount.discount2Type === 'fixed'
+      ? (bulkDiscount.discount2 / unitPrice) * 100
+      : bulkDiscount.discount2;
+  }
+  
+  // Maximum kedvezmény korlátok
+  if (bulkDiscount.maxDiscountPercent) {
+    discountPercent = Math.min(discountPercent, bulkDiscount.maxDiscountPercent);
+  }
+  
+  const discountAmount = (originalPrice * discountPercent) / 100;
+  
+  // Maximum összeg korlát
+  const finalDiscountAmount = bulkDiscount.maxDiscountAmount
+    ? Math.min(discountAmount, bulkDiscount.maxDiscountAmount)
+    : discountAmount;
+  
+  const finalPrice = originalPrice - finalDiscountAmount;
+  const finalUnitPrice = finalPrice / quantity;
+  
+  return {
+    originalPrice,
+    discountPercent: (finalDiscountAmount / originalPrice) * 100,
+    discountAmount: finalDiscountAmount,
+    finalPrice,
+    finalUnitPrice,
+  };
+}
+Checkout integráció
+typescript
+// A checkout oldalon, amikor a vevő több terméket rak a kosárba
+// ugyanattól az eladótól:
+
+interface CartItem {
+  listingId: string;
+  title: string;
+  price: number;
+  quantity: number;
+  sellerId: string;
+}
+
+function calculateCartTotal(items: CartItem[]): {
+  subtotal: number;
+  discounts: DiscountResult[];
+  totalDiscount: number;
+  total: number;
+} {
+  // Csoportosítás eladó szerint
+  const bySeller = new Map<string, CartItem[]>();
+  
+  for (const item of items) {
+    const sellerItems = bySeller.get(item.sellerId) || [];
+    sellerItems.push(item);
+    bySeller.set(item.sellerId, sellerItems);
+  }
+  
+  let totalDiscount = 0;
+  let subtotal = 0;
+  const discounts: DiscountResult[] = [];
+  
+  for (const [sellerId, sellerItems] of bySeller) {
+    // Ha 2+ termék van ugyanattól az eladótól
+    if (sellerItems.length >= 2) {
+      const totalQuantity = sellerItems.reduce((sum, item) => sum + item.quantity, 0);
+      
+      // A legolcsóbb termékre vonatkozik a kedvezmény
+      const sortedItems = [...sellerItems].sort((a, b) => a.price - b.price);
+      const cheapestItem = sortedItems[0];
+      
+      // Vagy: az összes termékre vonatkozik (eladó választása)
+      const discount = calculateBulkDiscount(
+        cheapestItem.price,
+        totalQuantity,
+        cheapestItem.bulkDiscount // a legolcsóbb termék kedvezményét használjuk
+      );
+      
+      totalDiscount += discount.discountAmount;
+      discounts.push(discount);
+    }
+    
+    subtotal += sellerItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  }
+  
+  return {
+    subtotal,
+    discounts,
+    totalDiscount,
+    total: subtotal - totalDiscount,
+  };
+}
+3. 🚚 CSOMAGKÜLDÉS KEDVEZMÉNY (Bundle Shipping Discount)
+Ha a vevő több terméket rendel ugyanattól az eladótól, a szállítási költség kedvezményes.
+
+Adatbázis modell
+prisma
+model BundleDiscount {
+  id              String   @id @default(cuid())
+  listingId       String   @unique
+  listing         Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  
+  isEnabled       Boolean  @default(false)
+  
+  // Csomagkedvezmény típusa
+  discountType    String   @default("percentage") // "percentage", "fixed", "free_after"
+  
+  // Hány terméktől kezdve érvényes?
+  minItems        Int      @default(2)
+  
+  // Kedvezmény mértéke
+  discountValue   Float    @default(50) // 50% kedvezmény a szállításból
+  
+  // Ingyenes szállítás ennyi termék után
+  freeShippingAfter Int?   // pl. 3 termék után ingyenes
+  
+  // Maximum szállítási kedvezmény
+  maxShippingDiscount Float? // max 2000 Ft kedvezmény
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+UI – Eladó beállításai
+less
+┌──────────────────────────────────────────────┐
+│ 🚚 CSOMAGKÜLDÉS KEDVEZMÉNY                    │
+│                                               │
+│ Spórolj a szállításon!                        │
+│                                               │
+│ [🔄] Csomagkedvezmény bekapcsolása            │
+│                                               │
+│ ┌────────────────────────────────────┐        │
+│ │ Kedvezmény típusa:                 │        │
+│ │ ○ Százalékos:   [50] %            │        │
+│ │ ○ Fix összeg:   [500] Ft           │        │
+│ │ ○ Ingyenes [3] termék felett      │        │
+│ │                                       │        │
+│ │ Minimum termék: [2] darab           │        │
+│ │ Max. kedvezmény: [2000] Ft          │        │
+│ └────────────────────────────────────┘        │
+│                                               │
+│ Példa:                                        │
+│ ┌────────────────────────────────────────┐    │
+│ │ 1 termék:       1.200 Ft szállítás     │    │
+│ │ 2 termék:         600 Ft (-50%)        │    │
+│ │ 3 termék:         400 Ft (-67%)        │    │
+│ │ 4+ termék:          0 Ft (ingyenes!)   │    │
+│ └────────────────────────────────────────┘    │
+└──────────────────────────────────────────────┘
+UI – Vevő látja a kosárban
+ini
+┌──────────────────────────────────────────────┐
+│ 🛒 KOSÁR                                      │
+│                                               │
+│ Eladó: fashion_lover99                        │
+│ ┌────────────────────────────────────────┐   │
+│ │ 👗 Zara kabát       10.000 Ft × 1      │   │
+│ │ 👟 Nike cipő        25.000 Ft × 1      │   │
+│ │ 👖 Levi's farmer    12.000 Ft × 1      │   │
+│ └────────────────────────────────────────┘   │
+│                                               │
+│ 📦 TÖMEGES KEDVEZMÉNY                         │
+│ ┌────────────────────────────────────────┐   │
+│ │ 3 termék → 20% kedvezmény!             │   │
+│ │ -9.400 Ft                               │   │
+│ └────────────────────────────────────────┘   │
+│                                               │
+│ 🚚 CSOMAGKÜLDÉS                               │
+│ ┌────────────────────────────────────────┐   │
+│ │ Normál szállítás:    1.200 Ft           │   │
+│ │ Csomagkedvezmény:    -600 Ft            │   │
+│ │ ─────────────────────────────            │   │
+│ │ Fizetendő szállítás: 600 Ft             │   │
+│ └────────────────────────────────────────┘   │
+│                                               │
+│ ───────────────────────────────────────       │
+│                                               │
+│ 💰 VÉGÖSSZEG                                  │
+│ ┌────────────────────────────────────────┐   │
+│ │ Termékek:                 47.000 Ft     │   │
+│ │ Tömeges kedvezmény:        -9.400 Ft    │   │
+│ │ Ilolit védelem (5%):        1.880 Ft    │   │
+│ │ Szállítás:                    600 Ft    │   │
+│ │ ─────────────────────────────            │   │
+│ │ 🔥 Fizetendő:              40.080 Ft    │   │
+│ │ Megtakarításod:          +10.000 Ft!     │   │
+│ └────────────────────────────────────────┘   │
+│                                               │
+│ [💳 Fizetés bankkártyával]                    │
+│ [🅿️ PayPal]                                   │
+│ [🏦 SimplePay]                                 │
+└──────────────────────────────────────────────┘
+Backend – Szállítási kedvezmény számítás
+typescript
+// src/lib/shipping.ts
+
+interface ShippingCalculation {
+  baseShippingCost: number;
+  bundleDiscount: number;
+  finalShippingCost: number;
+  method: string;
+  estimatedDays: number;
+}
+
+const SHIPPING_METHODS = {
+  foxpost: {
+    name: 'Foxpost csomagpont',
+    basePrice: 1290,
+    pricePerKg: 0,
+    estimatedDays: '1-2 munkanap',
+  },
+  packeta: {
+    name: 'Packeta csomagpont',
+    basePrice: 1190,
+    pricePerKg: 0,
+    estimatedDays: '1-3 munkanap',
+  },
+  mpl: {
+    name: 'MPL Magyar Posta',
+    basePrice: 1590,
+    pricePerKg: 0,
+    estimatedDays: '2-4 munkanap',
+  },
+  hazhoz: {
+    name: 'Házhoz szállítás (GLS)',
+    basePrice: 1890,
+    pricePerKg: 0,
+    estimatedDays: '1-2 munkanap',
+  },
+};
+
+export function calculateShippingCost(
+  method: string,
+  itemCount: number,
+  bundleDiscount: {
+    isEnabled: boolean;
+    discountType: string;
+    discountValue: number;
+    minItems: number;
+    freeShippingAfter?: number | null;
+    maxShippingDiscount?: number | null;
+  } | null
+): ShippingCalculation {
+  
+  const shipping = SHIPPING_METHODS[method as keyof typeof SHIPPING_METHODS];
+  if (!shipping) throw new Error('Invalid shipping method');
+  
+  let baseCost = shipping.basePrice;
+  let discount = 0;
+  
+  if (bundleDiscount && bundleDiscount.isEnabled && itemCount >= bundleDiscount.minItems) {
+    // Ingyenes szállítás?
+    if (bundleDiscount.freeShippingAfter && itemCount >= bundleDiscount.freeShippingAfter) {
+      discount = baseCost; // Teljesen ingyenes
+    }
+    // Százalékos kedvezmény
+    else if (bundleDiscount.discountType === 'percentage') {
+      discount = (baseCost * bundleDiscount.discountValue) / 100;
+    }
+    // Fix összegű kedvezmény
+    else if (bundleDiscount.discountType === 'fixed') {
+      discount = bundleDiscount.discountValue;
+    }
+    
+    // Maximum kedvezmény korlát
+    if (bundleDiscount.maxShippingDiscount) {
+      discount = Math.min(discount, bundleDiscount.maxShippingDiscount);
+    }
+  }
+  
+  return {
+    baseShippingCost: baseCost,
+    bundleDiscount: Math.round(discount),
+    finalShippingCost: Math.max(0, baseCost - discount),
+    method: shipping.name,
+    estimatedDays: 0, // Át kell konvertálni
+  };
+}
+Checkout oldal – Teljes összegzés
+typescript
+// src/app/checkout/[listingId]/CheckoutPage.tsx
+
+interface CheckoutSummary {
+  // Termékek
+  items: {
+    listingId: string;
+    title: string;
+    price: number;
+    quantity: number;
+    imageUrl: string;
+  }[];
+  
+  // Tömeges kedvezmény
+  bulkDiscount: {
+    isActive: boolean;
+    discountPercent: number;
+    discountAmount: number;
+    originalTotal: number;
+    finalTotal: number;
+  };
+  
+  // Ilolit védelem
+  ilolit: {
+    isActive: boolean;
+    feePercent: number;
+    feeAmount: number;
+  };
+  
+  // Szállítás
+  shipping: {
+    method: string;
+    baseCost: number;
+    bundleDiscount: number;
+    finalCost: number;
+  };
+  
+  // Végösszeg
+  total: number;
+  originalTotal: number;
+  totalSavings: number;
+}
+
+export function CheckoutSummary({ summary }: { summary: CheckoutSummary }) {
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4">
+      <h2 className="text-lg font-semibold">Rendelés összegzése</h2>
+      
+      {/* Termékek */}
+      {summary.items.map(item => (
+        <div key={item.listingId} className="flex gap-3">
+          <Image src={item.imageUrl} alt={item.title} width={60} height={60} className="rounded-lg" />
+          <div className="flex-1">
+            <p className="text-sm font-medium">{item.title}</p>
+            <p className="text-sm text-gray-500">{item.quantity} × {item.price.toLocaleString()} Ft</p>
+          </div>
+          <p className="font-semibold">{(item.price * item.quantity).toLocaleString()} Ft</p>
+        </div>
+      ))}
+      
+      <Separator />
+      
+      {/* Tömeges kedvezmény */}
+      {summary.bulkDiscount.isActive && (
+        <div className="flex justify-between text-sm">
+          <span className="flex items-center gap-1 text-green-600">
+            <GiftIcon className="w-4 h-4" />
+            Tömeges kedvezmény (-{summary.bulkDiscount.discountPercent}%)
+          </span>
+          <span className="text-green-600 font-medium">
+            -{summary.bulkDiscount.discountAmount.toLocaleString()} Ft
+          </span>
+        </div>
+      )}
+      
+      {/* Ilolit */}
+      <div className="flex justify-between text-sm">
+        <span className="flex items-center gap-1">
+          <ShieldCheckIcon className="w-4 h-4 text-[#10B981]" />
+          Ilolit védelem (5%)
+        </span>
+        <span>{summary.ilolit.feeAmount.toLocaleString()} Ft</span>
+      </div>
+      
+      {/* Szállítás */}
+      <div className="flex justify-between text-sm">
+        <span className="flex items-center gap-1">
+          <TruckIcon className="w-4 h-4" />
+          Szállítás ({summary.shipping.method})
+        </span>
+        <div className="text-right">
+          {summary.shipping.bundleDiscount > 0 && (
+            <p className="text-green-600">-{summary.shipping.bundleDiscount.toLocaleString()} Ft</p>
+          )}
+          <p className={summary.shipping.finalCost === 0 ? 'text-green-600 font-medium' : ''}>
+            {summary.shipping.finalCost === 0 
+              ? 'INGYENES' 
+              : `${summary.shipping.finalCost.toLocaleString()} Ft`}
+          </p>
+        </div>
+      </div>
+      
+      <Separator />
+      
+      {/* Végösszeg */}
+      <div className="space-y-1">
+        <div className="flex justify-between text-sm text-gray-500">
+          <span>Eredeti ár</span>
+          <span className="line-through">{summary.originalTotal.toLocaleString()} Ft</span>
+        </div>
+        
+        {summary.totalSavings > 0 && (
+          <div className="flex justify-between text-sm text-green-600 font-medium">
+            <span>🔥 Megtakarításod</span>
+            <span>+{summary.totalSavings.toLocaleString()} Ft</span>
+          </div>
+        )}
+        
+        <div className="flex justify-between text-lg font-bold">
+          <span>Fizetendő</span>
+          <span className="text-primary">{summary.total.toLocaleString()} Ft</span>
+        </div>
+      </div>
+      
+      {/* Fizetési gombok */}
+      <div className="space-y-2 pt-2">
+        <Button className="w-full bg-primary hover:bg-primary-dark text-white py-6 text-base">
+          <CreditCardIcon className="w-5 h-5 mr-2" />
+          Fizetés bankkártyával
+        </Button>
+        <Button variant="outline" className="w-full py-6 text-base border-[#0070BA] text-[#0070BA] hover:bg-[#0070BA]/5">
+          <span className="font-bold">Pay</span><span className="text-[#253B80]">Pal</span>
+        </Button>
+        <Button variant="outline" className="w-full py-6 text-base border-[#6C2C8B] text-[#6C2C8B]">
+          SimplePay
+        </Button>
+      </div>
+      
+      {/* Ilolit garancia */}
+      <div className="bg-[#ECFDF5] rounded-lg p-3 flex items-start gap-2">
+        <ShieldCheckIcon className="w-5 h-5 text-[#10B981] mt-0.5 shrink-0" />
+        <div>
+          <p className="text-sm font-medium text-[#065F46]">Ilolit védi ezt a vásárlást</p>
+          <p className="text-xs text-[#065F46]/70">
+            14 napos garancia. Ha a termék nem érkezik meg, vagy nem egyezik a leírással, a teljes összeget visszakapod.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+4. 🔄 TELJES INTEGRÁCIÓ – Termék feltöltés űrlap
+tsx
+// src/app/sell/page.tsx (részlet a kedvezmény beállításokkal)
+
+export function ListingForm() {
+  const [formData, setFormData] = useState({
+    // ... alap adatok
+    
+    // Tömeges kedvezmény
+    bulkDiscountEnabled: false,
+    discount2Percent: 10,
+    discount3Percent: 15,
+    discount4PlusPercent: 20,
+    minItems4Plus: 4,
+    maxBulkDiscountPercent: 50,
+    maxBulkDiscountAmount: 50000,
+    
+    // Csomagküldés kedvezmény
+    bundleDiscountEnabled: false,
+    bundleDiscountType: 'percentage',
+    bundleDiscountValue: 50,
+    bundleMinItems: 2,
+    freeShippingAfter: 4,
+    maxShippingDiscount: 2000,
+  });
+  
+  return (
+    <div className="max-w-2xl mx-auto space-y-8 py-8">
+      {/* ... alap adatok szekciók ... */}
+      
+      {/* 📦 TÖMEGES KEDVEZMÉNY */}
+      <Card className="p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <GiftIcon className="w-5 h-5 text-primary" />
+            <h3 className="text-lg font-semibold">Tömeges kedvezmény</h3>
+          </div>
+          <Switch 
+            checked={formData.bulkDiscountEnabled}
+            onCheckedChange={(v) => setFormData(prev => ({ ...prev, bulkDiscountEnabled: v }))}
+          />
+        </div>
+        
+        {formData.bulkDiscountEnabled && (
+          <div className="space-y-4 animate-slideDown">
+            <p className="text-sm text-gray-500">
+              Ha a vevő több darabot vásárol tőled, adj kedvezményt!
+            </p>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>2 darab kedvezmény</Label>
+                <div className="flex items-center gap-2">
+                  <Input 
+                    type="number" 
+                    value={formData.discount2Percent}
+                    onChange={(e) => setFormData(prev => ({ ...prev, discount2Percent: Number(e.target.value) }))}
+                  />
+                  <span>%</span>
+                </div>
+              </div>
+              <div>
+                <Label>3 darab kedvezmény</Label>
+                <div className="flex items-center gap-2">
+                  <Input 
+                    type="number" 
+                    value={formData.discount3Percent}
+                    onChange={(e) => setFormData(prev => ({ ...prev, discount3Percent: Number(e.target.value) }))}
+                  />
+                  <span>%</span>
+                </div>
+              </div>
+              <div>
+                <Label>4+ darab kedvezmény</Label>
+                <div className="flex items-center gap-2">
+                  <Input 
+                    type="number" 
+                    value={formData.discount4PlusPercent}
+                    onChange={(e) => setFormData(prev => ({ ...prev, discount4PlusPercent: Number(e.target.value) }))}
+                  />
+                  <span>%</span>
+                </div>
+              </div>
+              <div>
+                <Label>Minimum darab 4+ esetén</Label>
+                <Input 
+                  type="number" 
+                  value={formData.minItems4Plus}
+                  onChange={(e) => setFormData(prev => ({ ...prev, minItems4Plus: Number(e.target.value) }))}
+                />
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label>Maximum kedvezmény (%)</Label>
+                <Input 
+                  type="number" 
+                  value={formData.maxBulkDiscountPercent}
+                  onChange={(e) => setFormData(prev => ({ ...prev, maxBulkDiscountPercent: Number(e.target.value) }))}
+                />
+              </div>
+              <div>
+                <Label>Maximum kedvezmény (Ft)</Label>
+                <Input 
+                  type="number" 
+                  value={formData.maxBulkDiscountAmount}
+                  onChange={(e) => setFormData(prev => ({ ...prev, maxBulkDiscountAmount: Number(e.target.value) }))}
+                />
+              </div>
+            </div>
+            
+            {/* Előnézet */}
+            <div className="bg-gray-50 rounded-lg p-4">
+              <p className="text-sm font-medium mb-2">🔮 Előnézet (10.000 Ft/db esetén):</p>
+              <div className="space-y-1 text-sm">
+                <p>1 db: 10.000 Ft</p>
+                <p className="text-green-600">2 db: 18.000 Ft (-{formData.discount2Percent}%)</p>
+                <p className="text-green-600">3 db: 25.500 Ft (-{formData.discount3Percent}%)</p>
+                <p className="text-green-600">4 db: 32.000 Ft (-{formData.discount4PlusPercent}%)</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </Card>
+      
+      {/* 🚚 CSOMAGKÜLDÉS KEDVEZMÉNY */}
+      <Card className="p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <PackageIcon className="w-5 h-5 text-primary" />
+            <h3 className="text-lg font-semibold">Csomagküldés kedvezmény</h3>
+          </div>
+          <Switch 
+            checked={formData.bundleDiscountEnabled}
+            onCheckedChange={(v) => setFormData(prev => ({ ...prev, bundleDiscountEnabled: v }))}
+          />
+        </div>
+        
+        {formData.bundleDiscountEnabled && (
+          <div className="space-y-4 animate-slideDown">
+            <p className="text-sm text-gray-500">
+              Kedvezmény a szállításból, ha a vevő több terméket rendel tőled.
+            </p>
+            
+            <div className="space-y-3">
+              <div>
+                <Label>Kedvezmény típusa</Label>
+                <Select 
+                  value={formData.bundleDiscountType}
+                  onValueChange={(v) => setFormData(prev => ({ ...prev, bundleDiscountType: v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="percentage">Százalékos kedvezmény</SelectItem>
+                    <SelectItem value="fixed">Fix összegű kedvezmény</SelectItem>
+                    <SelectItem value="free_after">Ingyenes X termék után</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              {formData.bundleDiscountType === 'percentage' && (
+                <div>
+                  <Label>Kedvezmény mértéke (%)</Label>
+                  <Input 
+                    type="number" 
+                    value={formData.bundleDiscountValue}
+                    onChange={(e) => setFormData(prev => ({ ...prev, bundleDiscountValue: Number(e.target.value) }))}
+                  />
+                </div>
+              )}
+              
+              {formData.bundleDiscountType === 'fixed' && (
+                <div>
+                  <Label>Kedvezmény összege (Ft)</Label>
+                  <Input 
+                    type="number" 
+                    value={formData.bundleDiscountValue}
+                    onChange={(e) => setFormData(prev => ({ ...prev, bundleDiscountValue: Number(e.target.value) }))}
+                  />
+                </div>
+              )}
+              
+              {formData.bundleDiscountType === 'free_after' && (
+                <div>
+                  <Label>Hány termék után ingyenes a szállítás?</Label>
+                  <Input 
+                    type="number" 
+                    value={formData.freeShippingAfter}
+                    onChange={(e) => setFormData(prev => ({ ...prev, freeShippingAfter: Number(e.target.value) }))}
+                  />
+                </div>
+              )}
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label>Minimum termék</Label>
+                  <Input 
+                    type="number" 
+                    value={formData.bundleMinItems}
+                    onChange={(e) => setFormData(prev => ({ ...prev, bundleMinItems: Number(e.target.value) }))}
+                  />
+                </div>
+                <div>
+                  <Label>Max. szállítási kedvezmény (Ft)</Label>
+                  <Input 
+                    type="number" 
+                    value={formData.maxShippingDiscount}
+                    onChange={(e) => setFormData(prev => ({ ...prev, maxShippingDiscount: Number(e.target.value) }))}
+                  />
+                </div>
+              </div>
+            </div>
+            
+            {/* Előnézet */}
+            <div className="bg-gray-50 rounded-lg p-4">
+              <p className="text-sm font-medium mb-2">🔮 Előnézet (1.200 Ft szállítás esetén):</p>
+              <div className="space-y-1 text-sm">
+                <p>1 termék: 1.200 Ft</p>
+                <p className="text-green-600">2 termék: 600 Ft (-50%)</p>
+                <p className="text-green-600">3 termék: 400 Ft (-67%)</p>
+                <p className="text-green-600 font-medium">4+ termék: INGYENES!</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </Card>
+      
+      {/* Mentés gomb */}
+      <Button className="w-full py-6 text-lg">
+        <UploadIcon className="w-5 h-5 mr-2" />
+        Termék feltöltése
+      </Button>
+    </div>
+  );
+}
+5. 📊 ÖSSZESÍTETT KEDVEZMÉNY KALKULÁTOR
+typescript
+// src/lib/checkout-calculator.ts
+// TELJES KEDVEZMÉNY KALKULÁCIÓ EGY HELYEN
+
+interface CheckoutCalculatorInput {
+  items: {
+    listingId: string;
+    price: number;
+    quantity: number;
+    sellerId: string;
+    bulkDiscount?: BulkDiscount | null;
+    bundleDiscount?: BundleDiscount | null;
+  }[];
+  shippingMethod: string;
+  withIlolit: boolean;
+}
+
+interface BulkDiscount {
+  isEnabled: boolean;
+  discount2?: number | null;
+  discount2Type?: string | null;
+  discount3?: number | null;
+  discount3Type?: string | null;
+  discount4Plus?: number | null;
+  discount4PlusType?: string | null;
+  minItems4Plus?: number | null;
+  maxDiscountPercent?: number | null;
+  maxDiscountAmount?: number | null;
+}
+
+interface BundleDiscount {
+  isEnabled: boolean;
+  discountType: string;
+  discountValue: number;
+  minItems: number;
+  freeShippingAfter?: number | null;
+  maxShippingDiscount?: number | null;
+}
+
+interface CheckoutResult {
+  items: {
+    listingId: string;
+    title: string;
+    price: number;
+    quantity: number;
+    subtotal: number;
+    afterBulkDiscount: number;
+  }[];
+  
+  // Összesítés
+  subtotal: number;           // Eredeti teljes ár
+  bulkDiscountTotal: number;  // Tömeges kedvezmény összesen
+  afterBulkTotal: number;     // Tömeges kedvezmény után
+  
+  ilolitFee: number;          // Ilolit díj
+  ilolitFeePercent: number;
+  
+  shipping: {
+    baseCost: number;
+    bundleDiscount: number;
+    finalCost: number;
+  };
+  
+  total: number;              // Végösszeg
+  totalSavings: number;       // Teljes megtakarítás
+  savingsPercent: number;     // Megtakarítás százalék
+  
+  // Bontás
+  breakdown: {
+    label: string;
+    amount: number;
+    type: 'positive' | 'negative' | 'info';
+  }[];
+}
+
+export function calculateCheckout(input: CheckoutCalculatorInput): CheckoutResult {
+  const { items, shippingMethod, withIlolit } = input;
+  const breakdown: CheckoutResult['breakdown'] = [];
+  
+  // 1. Alap számítás
+  let subtotal = 0;
+  const itemDetails = items.map(item => {
+    const subtotal = item.price * item.quantity;
+    return { ...item, subtotal };
+  });
+  subtotal = itemDetails.reduce((sum, item) => sum + item.subtotal, 0);
+  
+  breakdown.push({
+    label: 'Termékek összesen',
+    amount: subtotal,
+    type: 'positive',
+  });
+  
+  // 2. Tömeges kedvezmény számítás
+  let bulkDiscountTotal = 0;
+  
+  // Csoportosítás eladó szerint
+  const bySeller = new Map<string, typeof itemDetails>();
+  for (const item of itemDetails) {
+    const sellerItems = bySeller.get(item.sellerId) || [];
+    sellerItems.push(item);
+    bySeller.set(item.sellerId, sellerItems);
+  }
+  
+  for (const [sellerId, sellerItems] of bySeller) {
+    const totalQuantity = sellerItems.reduce((sum, item) => sum + item.quantity, 0);
+    
+    if (totalQuantity >= 2) {
+      // Használjuk az első termék bulk discount beállításait
+      const firstItem = sellerItems[0];
+      const bulk = firstItem.bulkDiscount;
+      
+      if (bulk?.isEnabled) {
+        let discountPercent = 0;
+        
+        if (totalQuantity >= 4 && bulk.discount4Plus) {
+          discountPercent = bulk.discount4PlusType === 'fixed' 
+            ? (bulk.discount4Plus / firstItem.price) * 100 
+            : bulk.discount4Plus;
+        } else if (totalQuantity >= 3 && bulk.discount3) {
+          discountPercent = bulk.discount3Type === 'fixed'
+            ? (bulk.discount3 / firstItem.price) * 100
+            : bulk.discount3;
+        } else if (totalQuantity >= 2 && bulk.discount2) {
+          discountPercent = bulk.discount2Type === 'fixed'
+            ? (bulk.discount2 / firstItem.price) * 100
+            : bulk.discount2;
+        }
+        
+        // Max kedvezmény korlát
+        if (bulk.maxDiscountPercent) {
+          discountPercent = Math.min(discountPercent, bulk.maxDiscountPercent);
+        }
+        
+        const discountAmount = (sellerItems.reduce((sum, item) => sum + item.subtotal, 0) * discountPercent) / 100;
+        
+        if (bulk.maxDiscountAmount) {
+          bulkDiscountTotal += Math.min(discountAmount, bulk.maxDiscountAmount);
+        } else {
+          bulkDiscountTotal += discountAmount;
+        }
+      }
+    }
+  }
+  
+  if (bulkDiscountTotal > 0) {
+    breakdown.push({
+      label: '📦 Tömeges kedvezmény',
+      amount: -bulkDiscountTotal,
+      type: 'negative',
+    });
+  }
+  
+  const afterBulkTotal = subtotal - bulkDiscountTotal;
+  
+  // 3. Ilolit díj
+  let ilolitFee = 0;
+  const ILOLIT_PERCENT = 5;
+  const ILOLIT_MIN = 200;
+  const ILOLIT_MAX = 5000;
+  
+  if (withIlolit) {
+    ilolitFee = (afterBulkTotal * ILOLIT_PERCENT) / 100;
+    ilolitFee = Math.max(ILOLIT_MIN, Math.min(ILOLIT_MAX, ilolitFee));
+    
+    breakdown.push({
+      label: '🛡️ Ilolit védelem',
+      amount: ilolitFee,
+      type: 'info',
+    });
+  }
+  
+  // 4. Szállítási költség
+  const shippingBase = getShippingBaseCost(shippingMethod);
+  let shippingDiscount = 0;
+  let shippingFinal = shippingBase;
+  
+  // Csomagküldés kedvezmény
+  const sellerIds = [...bySeller.keys()];
+  for (const sellerId of sellerIds) {
+    const sellerItems = bySeller.get(sellerId)!;
+    const totalQty = sellerItems.reduce((sum, item) => sum + item.quantity, 0);
+    const firstItem = sellerItems[0];
+    const bundle = firstItem.bundleDiscount;
+    
+    if (bundle?.isEnabled && totalQty >= bundle.minItems) {
+      // Ingyenes szállítás?
+      if (bundle.freeShippingAfter && totalQty >= bundle.freeShippingAfter) {
+        shippingDiscount = shippingBase; // Teljesen ingyenes
+      } else if (bundle.discountType === 'percentage') {
+        shippingDiscount = (shippingBase * bundle.discountValue) / 100;
+      } else if (bundle.discountType === 'fixed') {
+        shippingDiscount = bundle.discountValue;
+      }
+      
+      if (bundle.maxShippingDiscount) {
+        shippingDiscount = Math.min(shippingDiscount, bundle.maxShippingDiscount);
+      }
+    }
+  }
+  
+  shippingFinal = Math.max(0, shippingBase - shippingDiscount);
+  
+  if (shippingDiscount > 0) {
+    breakdown.push({
+      label: '🚚 Csomagküldés kedvezmény',
+      amount: -shippingDiscount,
+      type: 'negative',
+    });
+  }
+  
+  breakdown.push({
+    label: 'Szállítási költség',
+    amount: shippingFinal,
+    type: 'positive',
+  });
+  
+  // 5. Végösszeg
+  const total = afterBulkTotal + ilolitFee + shippingFinal;
+  const totalSavings = bulkDiscountTotal + shippingDiscount;
+  const savingsPercent = subtotal > 0 ? (totalSavings / subtotal) * 100 : 0;
+  
+  breakdown.push({
+    label: '—————————————',
+    amount: 0,
+    type: 'info',
+  });
+  
+  breakdown.push({
+    label: '💳 Fizetendő végösszeg',
+    amount: total,
+    type: 'positive',
+  });
+  
+  return {
+    items: itemDetails.map(item => ({
+      listingId: item.listingId,
+      title: item.title || 'Termék',
+      price: item.price,
+      quantity: item.quantity,
+      subtotal: item.subtotal,
+      afterBulkDiscount: item.subtotal - (item.subtotal / subtotal * bulkDiscountTotal),
+    })),
+    
+    subtotal,
+    bulkDiscountTotal,
+    afterBulkTotal,
+    
+    ilolitFee,
+    ilolitFeePercent: ILOLIT_PERCENT,
+    
+    shipping: {
+      baseCost: shippingBase,
+      bundleDiscount: shippingDiscount,
+      finalCost: shippingFinal,
+    },
+    
+    total,
+    totalSavings,
+    savingsPercent,
+    
+    breakdown,
+  };
+}
+
+function getShippingBaseCost(method: string): number {
+  const costs: Record<string, number> = {
+    foxpost: 1290,
+    packeta: 1190,
+    mpl: 1590,
+    hazhoz: 1890,
+    szemelyes: 0,
+  };
+  return costs[method] || 1290;
+}
+📋 ÖSSZEFOGLALÁS – MIT ADTUNK HOZZÁ?
+Funkció	Leírás	Hol jelenik meg?
+🔍 Szűrők	Ár (csúszka + min/max), méret (gombok), állapot (checkbox), szín (színkörök), márka, hely	Keresés/Böngészés oldal
+📦 Tömeges kedvezmény	2/3/4+ darab → % kedvezmény, max korlátokkal	Termék oldal, Kosár, Checkout
+🚚 Csomagküldés kedvezmény	Szállítási költség %-os, fix vagy ingyenes X darab után	Kosár, Checkout
+📊 Teljes kalkulátor	Minden kedvez

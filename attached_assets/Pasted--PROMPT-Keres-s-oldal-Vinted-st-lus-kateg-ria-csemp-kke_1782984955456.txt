@@ -1,0 +1,581 @@
+🔍 PROMPT: Keresés oldal Vinted-stílusú kategória csempékkel
+⚠️ FONTOS: MEGLÉVŐ PROJEKTHEZ ADD HOZZÁ!
+Ez a funkció a meglévő weboldalhoz és apphoz készül. A weboldalon és az appban is legyen egy keresés ikon, amire kattintva egy Vinted-szerű kategória tallózó nyílik meg. A kategóriák csempék formájában jelenjenek meg, az alkategóriák pedig ábécé sorrendben legyenek felsorolva (nem a Vinted eredeti sorrendjében).
+
+🎯 Funkció Leírása
+Amikor a felhasználó a keresés ikonra kattint (legyen az a weboldalon vagy az appban), egy teljes képernyős kategória tallózó nyílik meg, ahol:
+
+Fő kategória csempék jelennek meg (nagy, látványos kártyák ikonokkal)
+Minden csempe alatt alkategória lista van (ábécé sorrendben)
+A dizájn Vinted-stílusú: letisztult, modern, képek, kártyák
+🗂️ Kategória Struktúra (Vinted alapján, de ABC sorrendben az alkategóriák)
+1. 👶 Gyerek
+Alkategóriák (ABC):
+
+Babaholmik (babakocsik, hordozók, etetőszékek)
+Bébi méret (56-80)
+Gyerekcipők
+Gyerekjátékok
+Gyerekruhák (86-164)
+Iskolatáskák
+Játékok
+Kiegészítők (sapkák, sálak, kesztyűk)
+Könyvek
+Lányok (86-164)
+Pelenkák és tisztálkodás
+Sportfelszerelés
+2. 👗 Női
+Alkategóriák (ABC):
+
+Alkalmi ruhák
+Alsóneműk
+Cipők
+Dzsekik és kabátok
+Farmerek
+Felsők
+Kiegészítők (táskák, ékszerek, sálak)
+Nadrágok
+Pólók
+Pulóverek és kardigánok
+Ruhák
+Sapkák
+Sportruházat
+Szandálok
+Szoknyák
+Táskák
+Zoknik és harisnyák
+3. 👔 Férfi
+Alkategóriák (ABC):
+
+Cipők
+Dzsekik és kabátok
+Farmerek
+Felsők
+Ingék
+Kiegészítők (övek, tárcák, sapkák)
+Nadrágok
+Pólók
+Pulóverek
+Rövidnadrágok
+Sapkák
+Sportcipők
+Sportruházat
+Öltönyök és zakók
+4. 🏠 Az Otthonodba
+Alkategóriák (ABC):
+
+Asztali díszek
+Bútorok
+Dekoráció
+Díszpárnák
+Edények
+Fürdőszoba kiegészítők
+Gyertyák
+Képek és keretek
+Konyhai eszközök
+Lámpák
+Poharak és pohárszék
+Szőnyegek
+Törölközők
+Vázák
+Világítás
+5. 📱 Elektronikai Cikkek
+Alkategóriák (ABC):
+
+Fejhallgatók
+Fényképezőgépek
+Hangszórók
+Játék konzolok
+Kábelek és töltők
+Laptopok
+Okosórák
+Okostelefonok
+Számítógépes kiegészítők (egerek, billentyűzetek)
+Számítógépek
+Tabletek
+Telefontokok
+TV-k és monitorok
+Videójátékok
+6. 📚 Könyvek
+Alkategóriák (ABC):
+
+Antikváriumi könyvek
+Gyerekkönyvek
+Idegen nyelvű könyvek
+Ismeretterjesztő könyvek
+Kalandregények
+Képregények
+Krimik
+Művészeti könyvek
+Novellák
+Önfejlesztő könyvek
+Regények
+Sci-fi és fantasy
+Szakácskönyvek
+Szépirodalom
+Tankönyvek
+Történelem
+Verseskötetek
+7. 🎯 Hobbi, Sport
+Alkategóriák (ABC):
+
+Focifelszerelés
+Fitness eszközök
+Horgászfelszerelés
+Jógaszőnyegek
+Kerékpárok
+Kézműves kellékek
+Labdák
+Sífelszerelés
+Sportcipők
+Sportruházat
+Súlyzók
+Szörf és vízi sport
+Táborozás
+Tenisz
+Tollaslabda
+Túrafelszerelés
+Úszás
+🎨 UI/UX Követelmények
+Vinted-stílusú dizájn:
+
+Keresés oldal:
+
+Fejléc: "Keresés" felirat, vissza gomb (balra), keresőmező (fent, fókuszálva automatikusan)
+Fő kategória csempék: Nagy, téglalap alakú kártyák, 2 oszlopban (mobilon), 3-4 oszlopban (tableten/desktopon)
+Minden csempe tartalma:
+Nagy ikon/illusztráció (pl. ruha, könyv, lámpa, foci, stb.)
+Kategória név (pl. "Gyerek", "Női", "Férfi")
+Kis jelvény: "12.450 termék" (példa számokkal)
+Az alkategóriák listája ábécé sorrendben, apró betűvel, 2-3 oszlopban
+Színvilág:
+
+Háttér: fehér (#FFFFFF)
+Kártyák: világos szürke háttér (#F5F5F5) vagy színes akcentus
+Sötét szürke (#1A1A1A) a fő szöveghez
+Zöld (#00D47E) a Vinted-szerű akcentus szín (vagy a meglévő weboldal színeihez igazítva)
+Puha árnyékok a kártyák alatt
+12-16px border radius a kártyákon
+Betűtípus:
+
+Saját vagy a meglévő weboldal betűtípusa
+Címsorok: Bold, 18-22px
+Alkategóriák: Regular, 12-14px, világos szürke
+💻 Weboldal Implementáció (Next.js)
+tsx
+// components/search/SearchPage.tsx
+'use client'
+
+import { useState } from 'react'
+import { Search, ArrowLeft } from 'lucide-react'
+import { categories } from '@/data/categories'
+
+export default function SearchPage() {
+  const [searchQuery, setSearchQuery] = useState('')
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Fejléc */}
+      <div className="sticky top-0 bg-white z-10 border-b border-gray-100">
+        <div className="flex items-center gap-3 p-4">
+          <button className="p-2 hover:bg-gray-100 rounded-full">
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="flex-1 relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
+            <input
+              type="text"
+              placeholder="Keresés..."
+              className="w-full pl-10 pr-4 py-2.5 bg-gray-100 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Kategória csempék */}
+      <div className="p-4 space-y-4">
+        {categories.map((category) => (
+          <div
+            key={category.id}
+            className="bg-gray-50 rounded-2xl p-5 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
+          >
+            {/* Fő kategória fejléc */}
+            <div className="flex items-center gap-3 mb-3">
+              <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center text-2xl shadow-sm">
+                {category.icon}
+              </div>
+              <div>
+                <h3 className="font-bold text-lg">{category.name}</h3>
+                <p className="text-sm text-gray-500">{category.count} termék</p>
+              </div>
+            </div>
+
+            {/* Alkategóriák (ABC sorrendben) */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-1">
+              {category.subcategories.map((sub) => (
+                <span
+                  key={sub}
+                  className="text-sm text-gray-600 hover:text-green-600 cursor-pointer truncate"
+                >
+                  {sub}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+📦 Kategória adatok (data/categories.ts)
+typescript
+export const categories = [
+  {
+    id: 'gyerek',
+    name: 'Gyerek',
+    icon: '👶',
+    count: '245 320',
+    color: '#FFB5B5',
+    subcategories: [
+      'Babaholmik',
+      'Bébi méret (56-80)',
+      'Gyerekcipők',
+      'Gyerekjátékok',
+      'Gyerekruhák (86-164)',
+      'Iskolatáskák',
+      'Játékok',
+      'Kiegészítők',
+      'Könyvek',
+      'Lányok (86-164)',
+      'Pelenkák és tisztálkodás',
+      'Sportfelszerelés',
+    ],
+  },
+  {
+    id: 'noi',
+    name: 'Női',
+    icon: '👗',
+    count: '1 245 780',
+    color: '#FFD6E0',
+    subcategories: [
+      'Alkalmi ruhák',
+      'Alsóneműk',
+      'Cipők',
+      'Dzsekik és kabátok',
+      'Farmerek',
+      'Felsők',
+      'Kiegészítők',
+      'Nadrágok',
+      'Pólók',
+      'Pulóverek és kardigánok',
+      'Ruhák',
+      'Sapkák',
+      'Sportruházat',
+      'Szandálok',
+      'Szoknyák',
+      'Táskák',
+      'Zoknik és harisnyák',
+    ],
+  },
+  {
+    id: 'ferfi',
+    name: 'Férfi',
+    icon: '👔',
+    count: '680 450',
+    color: '#B5D8FF',
+    subcategories: [
+      'Cipők',
+      'Dzsekik és kabátok',
+      'Farmerek',
+      'Felsők',
+      'Ingék',
+      'Kiegészítők',
+      'Nadrágok',
+      'Pólók',
+      'Pulóverek',
+      'Rövidnadrágok',
+      'Sapkák',
+      'Sportcipők',
+      'Sportruházat',
+      'Öltönyök és zakók',
+    ],
+  },
+  {
+    id: 'otthon',
+    name: 'Az Otthonodba',
+    icon: '🏠',
+    count: '320 100',
+    color: '#D4F5D4',
+    subcategories: [
+      'Asztali díszek',
+      'Bútorok',
+      'Dekoráció',
+      'Díszpárnák',
+      'Edények',
+      'Fürdőszoba kiegészítők',
+      'Gyertyák',
+      'Képek és keretek',
+      'Konyhai eszközök',
+      'Lámpák',
+      'Poharak és pohárszék',
+      'Szőnyegek',
+      'Törölközők',
+      'Vázák',
+      'Világítás',
+    ],
+  },
+  {
+    id: 'elektronika',
+    name: 'Elektronikai Cikkek',
+    icon: '📱',
+    count: '520 890',
+    color: '#E0D4FF',
+    subcategories: [
+      'Fejhallgatók',
+      'Fényképezőgépek',
+      'Hangszórók',
+      'Játék konzolok',
+      'Kábelek és töltők',
+      'Laptopok',
+      'Okosórák',
+      'Okostelefonok',
+      'Számítógépes kiegészítők',
+      'Számítógépek',
+      'Tabletek',
+      'Telefontokok',
+      'TV-k és monitorok',
+      'Videójátékok',
+    ],
+  },
+  {
+    id: 'konyvek',
+    name: 'Könyvek',
+    icon: '📚',
+    count: '185 340',
+    color: '#FFF5D4',
+    subcategories: [
+      'Antikváriumi könyvek',
+      'Gyerekkönyvek',
+      'Idegen nyelvű könyvek',
+      'Ismeretterjesztő könyvek',
+      'Kalandregények',
+      'Képregények',
+      'Krimik',
+      'Művészeti könyvek',
+      'Novellák',
+      'Önfejlesztő könyvek',
+      'Regények',
+      'Sci-fi és fantasy',
+      'Szakácskönyvek',
+      'Szépirodalom',
+      'Tankönyvek',
+      'Történelem',
+      'Verseskötetek',
+    ],
+  },
+  {
+    id: 'hobbi-sport',
+    name: 'Hobbi, Sport',
+    icon: '🎯',
+    count: '195 670',
+    color: '#D4F0FF',
+    subcategories: [
+      'Focifelszerelés',
+      'Fitness eszközök',
+      'Horgászfelszerelés',
+      'Jógaszőnyegek',
+      'Kerékpárok',
+      'Kézműves kellékek',
+      'Labdák',
+      'Sífelszerelés',
+      'Sportcipők',
+      'Sportruházat',
+      'Súlyzók',
+      'Szörf és vízi sport',
+      'Táborozás',
+      'Tenisz',
+      'Tollaslabda',
+      'Túrafelszerelés',
+      'Úszás',
+    ],
+  },
+]
+📱 App Implementáció (React Native)
+tsx
+// screens/SearchScreen.tsx
+import React, { useState } from 'react'
+import {
+  View,
+  Text,
+  TextInput,
+  ScrollView,
+  TouchableOpacity,
+  StyleSheet,
+} from 'react-native'
+import { categories } from '../data/categories'
+
+export default function SearchScreen({ navigation }) {
+  const [searchQuery, setSearchQuery] = useState('')
+
+  return (
+    <View style={styles.container}>
+      {/* Fejléc */}
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <Text style={styles.backButton}>←</Text>
+        </TouchableOpacity>
+        <View style={styles.searchContainer}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Keresés..."
+            placeholderTextColor="#999"
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            autoFocus
+          />
+        </View>
+      </View>
+
+      {/* Kategória csempék */}
+      <ScrollView style={styles.content}>
+        {categories.map((category) => (
+          <TouchableOpacity
+            key={category.id}
+            style={styles.categoryCard}
+            activeOpacity={0.7}
+          >
+            {/* Fő kategória */}
+            <View style={styles.categoryHeader}>
+              <View style={[styles.iconContainer, { backgroundColor: category.color }]}>
+                <Text style={styles.icon}>{category.icon}</Text>
+              </View>
+              <View style={styles.categoryInfo}>
+                <Text style={styles.categoryName}>{category.name}</Text>
+                <Text style={styles.categoryCount}>{category.count} termék</Text>
+              </View>
+            </View>
+
+            {/* Alkategóriák (ABC sorrendben) */}
+            <View style={styles.subcategoriesGrid}>
+              {category.subcategories.map((sub) => (
+                <TouchableOpacity key={sub} style={styles.subcategoryItem}>
+                  <Text style={styles.subcategoryText}>{sub}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  backButton: {
+    fontSize: 24,
+    color: '#1A1A1A',
+    marginRight: 12,
+  },
+  searchContainer: {
+    flex: 1,
+  },
+  searchInput: {
+    backgroundColor: '#F5F5F5',
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: '#1A1A1A',
+  },
+  content: {
+    flex: 1,
+    padding: 16,
+  },
+  categoryCard: {
+    backgroundColor: '#F9F9F9',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  categoryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  iconContainer: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  icon: {
+    fontSize: 24,
+  },
+  categoryInfo: {
+    flex: 1,
+  },
+  categoryName: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1A1A1A',
+  },
+  categoryCount: {
+    fontSize: 13,
+    color: '#888',
+    marginTop: 2,
+  },
+  subcategoriesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 4,
+  },
+  subcategoryItem: {
+    width: '48%',
+    paddingVertical: 4,
+  },
+  subcategoryText: {
+    fontSize: 13,
+    color: '#666',
+  },
+})
+🎯 Követelmények Összefoglalva
+Keresés ikon legyen a navigációs sávban (web) / tab bar-ban (app)
+Kattintásra teljes képernyős kereső oldal nyílik meg
+Fent keresőmező (auto-fókusz, placeholder: "Keresés...")
+Fő kategória csempék Vinted-stílusban:
+Ikon + név
+Termék szám
+Színes akcentus
+Alkategóriák listája alatta
+Alkategóriák ÁBÉCÉ SORRENDBEN (nem Vinted sorrendben!)
+Reszponzív (mobil: 1 oszlop, tablet: 2 oszlop, desktop: 3 oszlop)
+Mindkét platformon (web + app) ugyanaz a megjelenés
+Kattintás alkategóriára → szűrt találati lista
+✅ Ha ezt a promtot használod a Replitben
+Ne módosítsd a meglévő weboldal többi részét
+Add hozzá a keresés oldalt a weboldalhoz (pl. /search route)
+Add hozzá az apphoz a SearchScreen komponenst
+Helyezd el a keresés ikont a navigációban
+A kategória adatokat tedd közös fájlba, hogy mindkét platform használhassa
+Teszteld a Vinted-stílusú megjelenést és az ABC sorrendet

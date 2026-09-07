@@ -1,0 +1,819 @@
+Edit policy
+account
+Search for permission groups...
+
+Developer Platform
+Agent Memory
+Grants write access to Agent Memory
+
+Edit
+Browser Run
+Grants read access to Browser Rendering API
+
+Read
+
+Edit
+CF Agents
+Grants read access to CF Agents
+
+Read
+
+Edit
+Cloudchamber
+Grants read access to Cloudchamber deployments
+
+Read
+
+Edit
+Constellation
+Grants read access to Constellation configuration and models
+
+Read
+
+Edit
+D1
+Grants read access to D1 configuration and SQL queries
+
+Read
+
+Edit
+Flagship
+Grants access to reading Flagship flags
+
+Read
+
+Evaluate
+
+Edit
+Hyperdrive
+Grants read access to Hyperdrive configuration
+
+Read
+
+Edit
+MCP Portals
+Grants access to reading MCP Portals
+
+Read
+
+Edit
+Pages
+Grants read access to Cloudflare Pages
+
+Read
+
+Edit
+Pipelines
+Grants read access to Cloudflare Pipelines
+
+Read
+
+Send
+
+Edit
+Pubsub Configuration
+Grants read access to Pubsub Configurations
+
+Read
+
+Edit
+Queues
+Grants read access to Cloudflare Queues
+
+Read
+
+Edit
+Realtime
+Grants admin access to Realtime configuration
+
+Admin
+Secrets Store
+Grants read access to Secrets Store
+
+Read
+
+Edit
+Vectorize
+Grants read access to Vectorize configuration
+
+Read
+
+Edit
+Workers CI
+Grants read access to Workers CI
+
+Read
+
+Edit
+Workers Containers
+Grants read access to Workers Containers
+
+Read
+
+Edit
+Workers KV Storage
+Grants read access to Cloudflare Workers KV Storage
+
+Read
+
+Edit
+Workers Observability
+Grants read access to Cloudflare Workers Observability
+
+Read
+
+Edit
+Workers Observability Telemetry
+Grants write access for Telemetry to Cloudflare Workers Observability
+
+Edit
+Workers R2 Data Catalog
+Grants read access to R2 Data Catalog
+
+Read
+
+Edit
+Workers R2 SQL
+Grants access to read-only SQL queries against R2 Data Catalog
+
+Read
+Workers R2 Storage
+Grants read access to Cloudflare R2 Storage
+
+Read
+
+Edit
+Workers Scripts
+Grants read access to Cloudflare Workers scripts
+
+Read
+
+Edit
+Workers Tail
+Grants `wrangler tail` read permissions
+
+Read
+
+AI & Machine Learning
+Agents Gateway
+Grants access to reading Agents Gateway
+
+Read
+
+Run
+
+Edit
+AI Gateway
+Grants access to reading AI Gateways
+
+Read
+
+Run
+
+Edit
+AI Search
+Grants access to reading data from AI Search
+
+Read
+
+Run
+
+Edit
+Auto Rag
+Grants access to reading data from Auto Rag
+
+Read
+
+Run
+
+Edit
+Websearch
+Grants access to run Cloudflare Websearch queries
+
+Run
+Workers AI
+Grants access to invoke Workers AI models
+
+Read
+
+Edit
+
+DNS & Zones
+Account DNS Settings
+Grants read access to Account DNS Settings
+
+Read
+
+Edit
+DNS Firewall
+Grants read access to DNS Firewall
+
+Read
+
+Edit
+DNS View
+Grants read access to DNS Views
+
+Read
+
+Edit
+Registrar Domains
+Grants read access to Cloudflare Registrar domains
+
+Read
+
+Admin
+Registrar Sandbox Domains
+Grants read access to Cloudflare Registrar Sandbox domains
+
+Read
+
+Admin
+
+App Security
+Account Abuse Protection PII
+Grants read access to Account Abuse Protection PII data
+
+Read
+Account Firewall Access Rules
+Grants read access to account firewall access rules
+
+Read
+
+Edit
+Account Security Insights
+Grants read access to Security Center Insights
+
+Read
+
+Edit
+Account WAF
+Grants read access to Account WAF
+
+Read
+
+Edit
+Allow Request Tracer
+Allows read access to request tracer API
+
+Read
+Application Security Reports
+Can read Application Security Reports
+
+Read
+Cloudforce One
+Grants read access to Cloudforce One
+
+Read
+
+Edit
+DDoS Botnet Feed
+Grants read access to Botnet Feed reports
+
+Read
+
+Edit
+DDoS Protection
+Grants read access to DDoS protection
+
+Read
+
+Edit
+Fraud Events
+Grants write access to submit fraud detection events via the API
+
+Edit
+Fraud Feedback
+Grants read access to fraud detection feedback
+
+Read
+
+Edit
+HTTP Applications
+Grants read-only access to HTTP Applications
+
+Read
+
+Edit
+IOT
+Grants read access to IOT devices
+
+Read
+
+Edit
+L4 DDoS Managed Ruleset
+Grants read access to L4 DDoS Managed Ruleset
+
+Read
+
+Edit
+Page Shield
+Grants read access to Page Shield across the whole account
+
+Read
+Tag Management
+Grants access to reading resource tags
+
+Read
+
+Edit
+Trust and Safety
+Grants access to read abuse reports and abuse actions
+
+Read
+
+Edit
+Turnstile Sites
+Grants read access to Turnstile
+
+Read
+
+Edit
+URL Scanner
+Grants read access to URL Scanner API
+
+Read
+
+Edit
+
+Rules & Configuration
+Account Custom Error Rules
+Grants read access to account custom error rules
+
+Read
+
+Edit
+Account Custom Pages
+Grants read access to account custom pages
+
+Read
+
+Edit
+Account Rule Lists
+Grants read access to Rule Lists
+
+Read
+
+Edit
+Account Rulesets
+Grants read access to Account Rulesets
+
+Read
+
+Edit
+Account Transform Rules
+Grants read access to transform rules
+
+Read
+
+Edit
+Mass URL Redirects
+Grants read access to Mass URL Redirect
+
+Read
+
+Edit
+Select Configuration
+Grants read access to select configuration
+
+Read
+
+Edit
+
+Cloudflare One / Zero Trust
+Access
+Can read Cloudflare Access applications and policies
+
+Read
+
+Revoke
+
+Edit
+Access: Apps
+Can read Cloudflare Access applications
+
+Read
+
+Revoke
+
+Edit
+Access: Audit Logs
+Can read Cloudflare Access audit logs
+
+Read
+Access: Custom Pages
+Can read Cloudflare Access Custom Pages
+
+Read
+
+Edit
+Access: Device Posture
+Can read Cloudflare Access Device Posture
+
+Read
+
+Edit
+Access: Groups
+Can read Cloudflare Access group resources
+
+Read
+
+Edit
+Access: Identity Providers
+Can read Cloudflare Access identity provider resources
+
+Read
+
+Edit
+Access: Keys
+Can read Cloudflare Access keys
+
+Read
+
+Edit
+Access: Mutual TLS Certificates
+Can read Cloudflare Access mTLS certificates
+
+Read
+
+Edit
+Access: Organizations
+Can read Cloudflare Access organization resources
+
+Read
+
+Revoke
+
+Edit
+Access: Organizations, Identity Providers, and Groups
+Can read Cloudflare Access account resources
+
+Read
+
+Revoke
+
+Edit
+Access: Policies
+Can read Cloudflare Access policies
+
+Read
+
+Edit
+Access: Policy Test
+Can read Cloudflare Access Policy Tests
+
+Read
+
+Edit
+Access: Population
+Can read Cloudflare Access Populations
+
+Read
+
+Edit
+Access: SAML Certificates
+Can read Cloudflare Access SAML certificates
+
+Read
+
+Edit
+Access: SCIM Logs
+Can read SCIM audit logs
+
+Read
+Access: Service Tokens
+Can read Cloudflare Access Service Tokens
+
+Read
+
+Edit
+Access: SSH Auditing
+Can read Cloudflare Access SSH certificate authorities (CAs)
+
+Read
+
+Edit
+Access: Tags
+Can read Cloudflare Access tags
+
+Read
+
+Edit
+Access: Users
+Can read Cloudflare Access user resources
+
+Read
+
+Edit
+Argo Tunnel (Legacy)
+Grants access to view Cloudflare Tunnels
+
+Read
+
+Edit
+CASB
+Grants read access to Cloudflare CASB
+
+Read
+
+Edit
+Cloudflare CDS Compute Account
+Grants read access to Cloudflare CDS compute account resources
+
+Read
+
+Edit
+Cloudflare One Connector: cloudflared
+Grants read access to cloudflared connectors
+
+Read
+
+Edit
+Cloudflare One Connector: WARP
+Grants read access to WARP Connectors
+
+Read
+
+Edit
+Cloudflare One Connectors
+Grants read access to Cloudflare One connectors
+
+Read
+
+Edit
+Cloudflare One Networks
+Grants read access to Cloudflare One routes, subnets, and virtual networks
+
+Read
+
+Edit
+DLS:
+Grants read access to Data Localization Suite regions, BYOIP prefix bindings, and regional hostnames
+
+Read
+
+Edit
+Teams DEX
+Grants read access to Cloudflare DEX
+
+Read
+
+Edit
+Zero Trust
+Grants read access to Cloudflare Zero Trust resources
+
+Read
+
+Report
+
+Edit
+Zero Trust Resilience
+Grants read access to Cloudflare Zero Trust Resilience resources
+
+Read
+
+Edit
+Zero Trust: PII
+Grants read access to Cloudflare Zero Trust PII.
+
+Read
+Zero Trust: Seats
+Can read and edit the Zero Trust seats your organization can use (and be billed for)
+
+Edit
+
+Analytics & Logs
+Account Analytics
+Grants read access to analytics
+
+Read
+Account Logs
+Grants read access to logs and logpush jobs
+
+Read
+
+Edit
+Intel
+Grants read access to Intel API
+
+Read
+
+Edit
+Radar
+Grants access to reading Radar
+
+Read
+
+Network Services
+Account Load Balancers
+Grants read access to account load balancers and associated resources
+
+Read
+
+Edit
+Account Waiting Rooms
+Grants read access to Waiting Rooms
+
+Read
+Address Maps
+Grants read access to Address Maps
+
+Read
+
+Edit
+China Network Steering
+Grants read access to China Network Steering
+
+Read
+
+Edit
+Connectivity Directory
+Can view Connectivity Directory services, networks, and Cloudflare Tunnels
+
+Read
+
+Bind
+
+Admin
+IP Prefixes:
+Grants access to read ip prefix settings
+
+Read
+
+Edit
+IP Prefixes: BGP On Demand
+Grants access to read ip prefix bgp configuration
+
+Read
+
+Edit
+Load Balancing: Monitors and Pools
+Grants read access to account level load balancer resources
+
+Read
+
+Edit
+Magic Firewall
+Grants read access to Magic Firewall
+
+Read
+
+Edit
+Magic Network Monitoring Config
+Grants read access to MNM config and rules
+
+Read
+
+Edit
+
+Admin
+Magic Transit
+Grants read access to Magic Transit
+
+Read
+
+Edit
+Magic WAN
+Grants read access to Magic WAN
+
+Read
+
+Edit
+Packet Captures API
+Grants read access to Packet Captures
+
+Read
+
+Edit
+
+Media
+Calls
+Grants read access to Calls configuration
+
+Read
+
+Edit
+Images
+Grants read access to Images
+
+Read
+
+Edit
+MoQ
+Grants read access to MoQ relay configuration
+
+Read
+
+Edit
+Stream
+Grants read access to Cloudflare Stream
+
+Read
+
+Edit
+
+Email & Messaging
+
+
+
+
+
+
+
+
+
+Cache & Performance
+Account Disable ESC
+Grants read access to Cloudflare Disable ESC
+
+Read
+
+Edit
+Account SSL & Certificates
+Grants read access to SSL MTLS certificates or Certificate Store
+
+Read
+
+Edit
+
+Account & Billing
+Account API Gateway
+Grants read access to API-Gateway Management (including API Shield) across the whole account
+
+Read
+
+Edit
+Account API Tokens
+Grants read access to account API Tokens
+
+Read
+
+Edit
+Account Custom Asset
+Grants read access to account custom assets
+
+Read
+
+Edit
+Account Settings
+Grants read access to Account resources, account membership, and account level features
+
+Read
+
+Edit
+Billing
+Grants read access to billing profile, subscriptions, usage data and access to fetch invoices and entitlements
+
+Read
+
+Edit
+Integration
+Grants write access to integrations
+
+Edit
+Notifications
+Grants read access to notifications
+
+Read
+
+Edit
+OAuth Client
+Allows reading of OAuth clients
+
+Read
+
+Edit
+SCIM Provisioning
+Grants membership permissions needed for SCIM provisioning
+
+Edit
+SSO Connector
+Grants read access to Cloudflare SSO connectors
+
+Read
+
+Edit
+
+Other
+Artifacts
+Grants read access to Artifacts
+
+Read
+
+Edit
+Resource Library
+Grants access to reading resource library applications
+
+Read
+
+Edit
+Resource Sharing
+Grants access to reading resource shares
+
+Read
+Rule Policies
+Grants read access to Rule Policies
+
+Read
+
+Edit

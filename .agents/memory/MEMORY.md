@@ -1,0 +1,16 @@
+- [react-hook-form duplicate type fix](rhf-duplicate-type.md) — Remove explicit generic `useForm<FormValues>` and type `onSubmit` as `any` to avoid pnpm monorepo RHF duplicate type collision.
+- [queryKey required with enabled](query-key-enabled.md) — When passing `enabled` to useQuery, must also pass `queryKey`; codegen enforces this at type level.
+- [Listing images format](listing-images-format.md) — server must handle both string[] and {url,alt}[] for images; OpenAPI spec says string[].
+- [Clerk user-sync race on first mutation](clerk-sync-race.md) — a new signed-in user's first authenticated mutation can 401 if it races the global user-sync call; await sync before it.
+- [React Query cache across sibling pages](react-query-stale-cache-redirect.md) — a query cached as empty/null on one page can bounce a sibling page's redirect-if-missing effect; invalidate on the mutation that changes it.
+- [Beauty provider filters looked broken with 1 seed row](beauty-filter-seed-data.md) — with a single seeded row, correct filter logic still looks "broken" since nothing visibly changes; verify with diverse seed data before assuming a filter bug.
+- [Mobile TextInput placeholder-only labels vanish](mobile-textinput-placeholder-labels.md) — a default non-empty value hides the placeholder, so inputs need a persistent visible label, not just placeholder text.
+- [Beauty register has separate mobile/web pages](beauty-register-web-mobile-parity.md) — web BeautyRegister.tsx and mobile app/beauty/register.tsx are separate files; UX fixes (e.g. back button) must be applied to both.
+- [Native select felt frozen vs Radix Select](native-select-freeze-vs-radix.md) — custom-styled native `<select>` reported as freezing; replaced with the app's existing shadcn/Radix Select for reliability.
+- [Beauty template architecture](beauty-template-architecture.md) — 10 beauty templates are colors-driven data consumed by one shared glass layout, not one hardcoded layout component per template.
+- [Mobile bottom nav vs desktop header nav](mobile-nav-parity.md) — Layout.tsx has two separate nav components (DesktopNav header links, MobileNav bottom bar); a link added to one doesn't automatically appear in the other.
+- [Clerk client username vs app username](clerk-username-vs-app-username.md) — never key "my data" queries off Clerk's client-side `user.username`; it's often unset and diverges from the app DB's generated username.
+- [React Hook Form async edit-form prefill](rhf-async-edit-prefill.md) — `defaultValues` captured before async data resolves leaves edit forms blank; use RHF's `values` option to keep the form synced.
+- [Clerk testClerkAuth unblocks e2e signup tests](clerk-testclerkauth-e2e.md) — pass `testClerkAuth: true` to `runTest` to bypass Clerk's sign-up CAPTCHA and fully verify auth-gated flows instead of stopping at "blocked".
+- [Mutations must invalidate every cache they affect](mutation-invalidate-all-affected-caches.md) — after fixing a read-side bug, always re-check that the related write/mutation invalidates the same query keys; edits/creates commonly miss caches that reads were only just fixed to use.
+- [Beauty inline booking + merged calendar](beauty-inline-booking-and-calendar.md) — booking flows should default to inline/embedded on the primary page, not a separate page/tab, when the user feels navigation is too fragmented.

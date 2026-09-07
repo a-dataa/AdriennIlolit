@@ -1,0 +1,278 @@
+📱 PROMPT: Meglévő weboldalból mobilapp készítése kétirányú szinkronizációval
+⚠️ FONTOS: MEGLÉVŐ WEBOLDALHOZ KÉSZÍTS APP-OT
+NE ÍRJ ÚJ WEBOLDALT! A Replitben már létezik egy kész weboldal/projekt. Ezt a promptot arra használd, hogy a meglévő weboldal mellé építs egy mobilappot (React Native / Expo), és a kettő között valós idejű, kétirányú szinkronizáció működjön.
+
+A meglévő weboldal funkcióit, adatbázisát, backendjét és dizájnját használd! Az app ugyanazt a backendet, ugyanazt az adatbázist és ugyanazokat az API-kat használja, mint a weboldal.
+
+Minden módosítást úgy végezz, hogy:
+
+A weboldal működése NE változzon – csak annyiban, hogy most már appból is jöhetnek adatok
+Az app a weboldallal közös adatbázisra épüljön
+A weboldal meglévő komponenseit, dizájnját és logikáját ne írd felül – csak bővítsd ki
+🎯 Projekt Áttekintés
+Építs egy mobilappot (React Native / Expo) egy meglévő weboldal mellé. A mobilapp és a weboldal között valós idejű, kétirányú szinkronizáció működik:
+
+Amit a weboldalon töltenek fel → azonnal látszódjon az appban is
+Amit az appban töltenek fel → azonnal látszódjon a weboldalon is
+Minden frissítés, törlés, módosítás mindkét felületen valós időben jelenjen meg
+📋 Részletes Követelmények
+1. 🔍 Először: Ismerd fel a meglévő weboldalt!
+Mielőtt bármit csinálsz, elemezd a meglévő weboldalt:
+
+Milyen technológiát használ? (Next.js, React, Vue, stb.)
+Milyen backend/adatbázis van mögötte? (Supabase, Firebase, saját API, stb.)
+Milyen funkciói vannak? (bejelentkezés, feltöltés, lista, kommentek, stb.)
+Milyen dizájnja van? (színek, betűtípusok, layout)
+Milyen adatokat tárol? (schema, táblák)
+Hogyan történik az autentikáció?
+Ezután tervezd meg az appot úgy, hogy TELJESEN ILLESZKEDJEN a weboldalhoz!
+
+2. 🗂️ Adatbázis és Backend (MEGLÉVŐT HASZNÁLD!)
+Ne hozz létre új adatbázist! A weboldal mögött már van egy adatbázis (Supabase, Firebase, PostgreSQL, stb.). Az app ugyanezt használja.
+
+Teendők:
+
+Használd a weboldal meglévő Supabase/Firebase projektjét
+Használd a meglévő táblákat (ne hozz létre újat, csak ha feltétlenül kell)
+Használd a meglévő autentikációs rendszert (ugyanaz a bejelentkezés mindkét platformon)
+Ha kell új tábla (pl. items), azt ADD hozzá a meglévő adatbázishoz, ne hozz létre új projektet!
+Példa – meglévő táblák használata:
+
+sql
+-- Ha a weboldalon van már 'posts' tábla, azt használd!
+-- Csak adj hozzá egy 'source' oszlopot, ha kell:
+ALTER TABLE posts ADD COLUMN IF NOT EXISTS source TEXT DEFAULT 'web';
+3. 🔄 Valós Idejű Szinkronizáció
+Használd a weboldal által is használt valós idejű megoldást!
+
+Ha a weboldal Supabase Realtime-et használ → az app is azt használja
+Ha a weboldal Firebase onSnapshot-t használ → az app is azt használja
+Ha a weboldal WebSocket-et használ → az app is azt használja
+Ha a weboldal polling-ot használ → az app is azt használja
+A lényeg: Mindkét kliens (weboldal + app) ugyanarra a csatornára/adatforrásra fizessen elő, hogy a változások broadcastelődjenek.
+
+4. 🌐 Weboldal – MEGLÉVŐ (NE MÓDOSÍTSD!)
+A weboldalt NEM kell átírni! Csak annyit módosíts rajta, amennyi feltétlenül szükséges:
+
+Ha a weboldal jelenleg csak saját maga által feltöltött adatokat jelenít meg, most már fogadja az appból érkezőket is (de ugyanaz az adatbázis, ugyanaz a lekérdezés, szóval általában ez automatikusan működik)
+Ha kell, adj hozzá egy source mezőt, ami jelzi, honnan jött az adat
+A weboldal UI-ját NE változtasd meg (színek, layout, betűtípusok maradjanak)
+Csak akkor módosíts a weboldalon, ha:
+
+A weboldal nem használ valós idejű frissítést (pl. csak oldal újratöltéskor frissül) → akkor adj hozzá realtime funkciót
+A weboldal nem jeleníti meg az appból érkező adatokat (ritka, ha ugyanaz az adatbázis)
+5. 📱 Mobil App (React Native / Expo) – EZT KELL MEGÉPÍTENI
+Technology Stack: React Native (Expo managed workflow), TypeScript
+Használd a weboldal dizájnját! (színek, betűtípusok, stílusok – vedd ki a weboldal CSS-éből)
+Navigáció: React Navigation (bottom tabs + stack)
+Autentikáció: Ugyanaz a rendszer, mint a weboldalon (Supabase Auth, Firebase Auth, stb.)
+App funkciói (a weboldal funkcióihoz igazítva):
+Általános app funkciók (minden weboldalhoz):
+
+Bejelentkezés / Regisztráció (ugyanaz az auth, mint a weben)
+Főoldal / Feed: a weboldal tartalmának listája (valós idejű frissítéssel)
+Részletes nézet: egy elem részletes megtekintése
+Feltöltés: új tartalom hozzáadása (szöveg, kép, fájl – attól függően, mit tud a weboldal)
+Profil / Beállítások
+Ha a weboldal speciális funkciókkal rendelkezik, azokat is implementáld az appban:
+
+Ha van kommentelés → appban is legyen
+Ha van kedvelés → appban is legyen
+Ha van keresés → appban is legyen
+Ha van képgaléria → appban is legyen
+Stb.
+6. 🎨 UI/UX Követelmények
+A mobilapp dizájnja TÜKRÖZZE a weboldal dizájnját!
+
+Színpaletta: Pontosan ugyanaz, mint a weboldalon (vedd ki a CSS-változókból)
+Betűtípus: Ugyanaz a font család
+Gombok, inputok, kártyák: Ugyanaz a stílus, csak mobilra optimalizálva
+Ikonok: Ugyanaz az ikonkészlet (ha a weboldal pl. Lucide ikonokat használ, az appban is azt használj)
+Loading state: Skeleton loading (a weboldallal megegyező stílusban)
+Animációk: Natív mobil animációk (React Native Reanimated)
+7. 🔐 Biztonság
+Ugyanazok a Row Level Security (RLS) policy-k a Supabase-ben
+Az app ugyanazokat a jogosultsági szinteket használja
+Fájlfeltöltés validáció (típus, méret)
+Token alapú autentikáció (ugyanaz a JWT/log in rendszer)
+🔧 Implementációs Lépések
+1. Fázis: Felmérés (1 nap)
+Elemezd a meglévő weboldalt (technológia, adatbázis, API-k, dizájn)
+Nézd meg a weboldal forráskódját – milyen komponensek, adatlekérések, állapotkezelés van
+Nézd meg a weboldal adatbázisát – milyen táblák, mezők, kapcsolatok
+Nézd meg a weboldal autentikációját – hogyan jelentkeznek be a felhasználók
+Készíts tervet arról, hogy az app milyen funkciókat valósítson meg
+2. Fázis: Mobilapp alapok (2-3 nap)
+Hozz létre egy új Expo projektet a Replitben (a MELLÉ, nem a weboldal helyett!)
+Állítsd be a közös adatbázis kapcsolatot (ugyanaz a Supabase/Firebase config, mint a weboldalon)
+Állítsd be az autentikációt (ugyanaz a rendszer)
+Navigációs struktúra létrehozása
+Dizájn rendszer beállítása (a weboldal dizájnja alapján)
+3. Fázis: App funkciók implementálása (3-5 nap)
+Feed képernyő – a weboldal tartalmának listája (azonos adatlekérés, valós idejű frissítés)
+Részletes nézet (ha kell)
+Feltöltés képernyő – ugyanazokat a mezőket, típusokat támogasd, mint a weboldal
+Kamera integráció (ha a weboldal is támogat képeket)
+Fájlkezelés (ha a weboldal is támogat fájlokat)
+Profil / Beállítások (ha a weboldalnak van)
+4. Fázis: Valós idejű szinkronizáció (1-2 nap)
+Állítsd be a realtime csatornákat az appban (ugyanaz, mint a weboldalon)
+Teszteld: tölts fel a weboldalon → nézd meg, megjelenik-e az appban
+Teszteld: tölts fel az appban → nézd meg, megjelenik-e a weboldalon
+Teszteld: szerkesztés, törlés mindkét irányban
+5. Fázis: Tesztelés és finomhangolás (1-2 nap)
+UI/UX összehasonlítás a weboldallal
+Teljesítmény optimalizáció
+Hibajavítás
+APK/IPA build
+📁 Projekt Struktúra
+css
+/ (Replit projekt gyökér)
+├── web/                   # ★ MEGLÉVŐ weboldal – NE NYÚLJ HOZZÁ! ★
+│   ├── src/
+│   │   ├── app/
+│   │   ├── components/
+│   │   ├── lib/
+│   │   └── styles/
+│   └── package.json
+│
+├── app/                   # ★ ÚJ mobilapp – EZT ÉPÍTSD MEG! ★
+│   ├── src/
+│   │   ├── screens/
+│   │   │   ├── LoginScreen.tsx
+│   │   │   ├── FeedScreen.tsx
+│   │   │   ├── DetailScreen.tsx
+│   │   │   ├── UploadScreen.tsx
+│   │   │   └── ProfileScreen.tsx
+│   │   ├── components/
+│   │   │   ├── ItemCard.tsx      # A weboldal ItemCard komponensének mobil verziója
+│   │   │   ├── LoadingSkeleton.tsx
+│   │   │   └── UploadForm.tsx
+│   │   ├── hooks/
+│   │   │   ├── useRealtimeItems.ts  # Ugyanaz a logika, mint a weben
+│   │   │   └── useAuth.ts
+│   │   ├── services/
+│   │   │   ├── supabase.ts      # UGYANAZ a Supabase config, mint a weben!
+│   │   │   └── api.ts
+│   │   ├── styles/
+│   │   │   └── theme.ts         # A weboldal dizájnjának mobil verziója
+│   │   └── types/
+│   │       └── index.ts
+│   ├── app.json
+│   └── package.json
+│
+└── README.md
+🧪 Technikai Részletek
+Közös Supabase kliens (web és app – ugyanaz!)
+Weboldalon (MEGLÉVŐ – ne módosítsd!):
+
+typescript
+// web/src/lib/supabase.ts
+import { createClient } from '@supabase/supabase-js'
+
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+
+export const supabase = createClient(supabaseUrl, supabaseKey)
+Appban (ÚJ – ezt hozd létre!):
+
+typescript
+// app/src/services/supabase.ts
+import { createClient } from '@supabase/supabase-js'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+
+// ★ UGYANAZ a URL és kulcs, mint a weboldalon! ★
+const supabaseUrl = '...'  // Másold át a weboldal .env.local fájljából!
+const supabaseKey = '...'  // Másold át a weboldal .env.local fájljából!
+
+export const supabase = createClient(supabaseUrl, supabaseKey, {
+  auth: {
+    storage: AsyncStorage,
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: false,
+  },
+})
+Realtime Hook (app – ugyanaz a logika, mint a weben):
+typescript
+// app/src/hooks/useRealtimeItems.ts
+import { useEffect, useState } from 'react'
+import { supabase } from '../services/supabase'
+
+export function useRealtimeItems() {
+  const [items, setItems] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    // Kezdeti betöltés – ugyanaz a lekérdezés, mint a weben
+    const fetchItems = async () => {
+      const { data } = await supabase
+        .from('posts')  // ★ Ugyanaz a tábla, mint a weboldalon! ★
+        .select('*')
+        .order('created_at', { ascending: false })
+      
+      if (data) setItems(data)
+      setLoading(false)
+    }
+
+    fetchItems()
+
+    // Realtime feliratkozás – ugyanaz a csatorna, mint a weben
+    const subscription = supabase
+      .channel('items-channel')  // ★ Ugyanaz a channel név, mint a weben! ★
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'posts' },  // ★ Ugyanaz a tábla! ★
+        (payload) => {
+          if (payload.eventType === 'INSERT') {
+            setItems(prev => [payload.new as any, ...prev])
+          } else if (payload.eventType === 'UPDATE') {
+            setItems(prev => prev.map(item => 
+              item.id === payload.new.id ? payload.new as any : item
+            ))
+          } else if (payload.eventType === 'DELETE') {
+            setItems(prev => prev.filter(item => item.id !== payload.old.id))
+          }
+        }
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(subscription)
+    }
+  }, [])
+
+  return { items, loading }
+}
+✅ Eredmény
+Amikor ez a projekt elkészül, a következő működik:
+
+A meglévő weboldal változatlanul működik – minden funkciója megmarad
+Mellette van egy mobilapp – ugyanazokkal a funkciókkal, ugyanazzal a dizájnnyel
+Feltöltés a weboldalon → a tartalom azonnal megjelenik az appban
+Feltöltés az appban → a tartalom azonnal megjelenik a weboldalon
+Szerkesztés/törlés bármelyik oldalon → a változás szinkronizálódik a másikra
+Minden valós időben, manuális refresh nélkül
+🏁 Használatba Vétel a Replitben
+Nyisd meg a MEGLÉVŐ Replit projektet (ami a weboldalt tartalmazza)
+Elemezd a weboldalt (technológia, adatbázis, API-k, auth, dizájn)
+Hozz létre egy új app mappát a weboldal mellé (pl. app/ vagy mobile/)
+Hozz létre egy Expo projektet abban a mappában
+Másold át a Supabase configot a weboldalról az appba
+Implementáld az app funkcióit a fenti specifikáció alapján
+Állítsd be a realtime szinkronizációt
+Teszteld mindkét irányt
+🚫 MIT NE CSINÁLJ!
+❌ Ne módosítsd a meglévő weboldal kódját (komponensek, layout, dizájn)
+❌ Ne hozz létre új adatbázist – használd a meglévőt
+❌ Ne változtasd meg a meglévő API endpointokat
+❌ Ne törölj semmit a weboldalból
+❌ Ne nevezd át a weboldal fájljait vagy mappáit
+❌ Ne változtasd meg a weboldal autentikációs rendszerét
+✅ MIT CSINÁLJ!
+✅ Elemezd a meglévő weboldalt alaposan
+✅ Építs egy új appot a weboldal mellé
+✅ Használd ugyanazt az adatbázist, auth rendszert, API-kat
+✅ Tükrözd a weboldal dizájnját az appban
+✅ Valós idejű szinkronizációt építs ki a két felület között
+✅ Teszteld a kétirányú kommunikációt
