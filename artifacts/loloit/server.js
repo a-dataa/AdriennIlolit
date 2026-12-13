@@ -17,7 +17,7 @@ if (!fs.existsSync(UPLOADS_DIR)) {
 
 // Cloudflare R2 Credentials
 const CF_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || 'b1422d87820d2c83ccb4ca48dd16a9fa';
-const CF_BUCKET_NAME = process.env.CLOUDFLARE_R2_BUCKET_NAME || 'ilolit-media';
+const CF_BUCKET_NAME = process.env.CLOUDFLARE_R2_BUCKET_NAME || 'loloit-images';
 const CF_CUSTOM_DOMAIN = process.env.CLOUDFLARE_R2_CUSTOM_DOMAIN || 'media.ilolit.com';
 const CF_ACCESS_KEY_ID = process.env.CLOUDFLARE_R2_ACCESS_KEY_ID;
 const CF_SECRET_ACCESS_KEY = process.env.CLOUDFLARE_R2_SECRET_ACCESS_KEY;

@@ -138,3 +138,6 @@ export const UnifiedModuleHeader: React.FC<UnifiedModuleHeaderProps> = ({
     </div>
   );
 };
+
+export default UnifiedModuleHeader;
+

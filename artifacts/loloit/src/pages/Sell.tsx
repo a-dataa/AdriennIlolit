@@ -73,7 +73,7 @@ const CLOTHING_SLUGS = ["noi-ruha", "ferfi-ruha", "gyerekruha", "cipo", "kiegesz
 const schema = z.object({
   title: z.string().min(3, "Legalább 3 karakter").max(100, "Max. 100 karakter"),
   description: z.string().min(10, "Legalább 10 karakter").max(5000, "Max. 5000 karakter"),
-  price: z.coerce.number().min(100, "Minimum 100 Ft").max(1000000, "Maximum 1.000.000 Ft").optional(),
+  price: z.coerce.number().finite("Érvényes összeget adj meg").min(100, "Minimum 100 Ft").optional(),
   condition: z.enum(["NEW_WITH_TAG", "NEW_WITHOUT_TAG", "VERY_GOOD", "GOOD", "ACCEPTABLE"]),
   categoryId: z.string().min(1, "Kötelező"),
   subcategoryId: z.string().nullable().optional(),
@@ -268,11 +268,34 @@ export function Sell() {
 
   const listingType = form.watch("listingType");
   const shippingModes = form.watch("shippingModes") as string[];
-  const selectedColor = form.watch("color");
   const selectedCategoryId = form.watch("categoryId");
+  const categoriesList: any[] = Array.isArray(allCategories)
+    ? allCategories
+    : Array.isArray((allCategories as any)?.categories)
+    ? (allCategories as any).categories
+    : Array.isArray((allCategories as any)?.items)
+    ? (allCategories as any).items
+    : Array.isArray((allCategories as any)?.data)
+    ? (allCategories as any).data
+    : [
+        { id: "cat_ingatlan", name: "Ingatlanok", icon: "🏡", slug: "ingatlanok", subcategories: [{ id: "cat_ingatlan_elado", name: "Eladó ingatlanok" }, { id: "cat_ingatlan_kiado", name: "Kiadó ingatlanok" }] },
+        { id: "cat_jarmuvek", name: "Járművek", icon: "🚗", slug: "jarmuvek", subcategories: [{ id: "cat_jarmuvek_szemelyauto", name: "Személyautók" }, { id: "cat_jarmuvek_motorkerekpar", name: "Motorkerékpárok" }] },
+        { id: "noi-ruha", name: "Női ruha", icon: "👗", slug: "noi-ruha", subcategories: [{ id: "noi-felsok", name: "Felsők" }, { id: "noi-nadragok", name: "Nadrágok" }, { id: "noi-ruhaka", name: "Ruhák" }] },
+        { id: "ferfi-ruha", name: "Férfi ruha", icon: "👕", slug: "ferfi-ruha", subcategories: [{ id: "ferfi-polok", name: "Pólók" }, { id: "ferfi-nadragok", name: "Nadrágok" }] },
+        { id: "gyerekruha", name: "Gyerekruha", icon: "👶", slug: "gyerekruha", subcategories: [] },
+        { id: "cipo", name: "Cipők", icon: "👟", slug: "cipo", subcategories: [] },
+        { id: "kiegeszitok", name: "Kiegészítők", icon: "👜", slug: "kiegeszitok", subcategories: [] },
+        { id: "szepsegapolas", name: "Szépségápolás", icon: "💄", slug: "szepsegapolas", subcategories: [] },
+        { id: "otthon-es-lakberendezes", name: "Otthon & Lakberendezés", icon: "🏠", slug: "otthon-es-lakberendezes", subcategories: [] },
+        { id: "elektronika", name: "Elektronika", icon: "📱", slug: "elektronika", subcategories: [] },
+        { id: "sport-es-szabadido", name: "Sport & Szabadidő", icon: "⚽", slug: "sport-es-szabadido", subcategories: [] },
+        { id: "konyvek-es-filmek", name: "Könyvek & Filmek", icon: "📚", slug: "konyvek-es-filmek", subcategories: [] },
+        { id: "jatek", name: "Játékok", icon: "🎮", slug: "jatek", subcategories: [] },
+        { id: "baba-felszereles", name: "Baba felszerelés", icon: "🍼", slug: "baba-felszereles", subcategories: [] },
+      ];
 
-  const selectedCategory = (allCategories as any[])?.find((c: any) => c.id === selectedCategoryId);
-  const subcategories: any[] = (selectedCategory as any)?.subcategories ?? [];
+  const selectedCategory = categoriesList.find((c: any) => c.id === selectedCategoryId);
+  const subcategories: any[] = Array.isArray(selectedCategory?.subcategories) ? selectedCategory.subcategories : [];
   const showSize = CLOTHING_SLUGS.includes(selectedCategory?.slug ?? "");
   const isShoeCategory = selectedCategory?.slug === "cipo";
 
@@ -489,8 +512,8 @@ export function Sell() {
                     <Select onValueChange={(v) => { field.onChange(v); form.setValue("subcategoryId", null); }} value={field.value}>
                       <FormControl><SelectTrigger><SelectValue placeholder="Válassz kategóriát" /></SelectTrigger></FormControl>
                       <SelectContent>
-                        {(allCategories as any[] || []).map((c: any) => (
-                          <SelectItem key={c.id} value={c.id}>{c.icon} {c.name}</SelectItem>
+                        {categoriesList.map((c: any) => (
+                          <SelectItem key={c.id} value={c.id}>{c.icon || "🏷️"} {c.name}</SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
@@ -538,8 +561,8 @@ export function Sell() {
                   <FormField control={form.control} name="price" render={({ field }) => (
                     <FormItem>
                       <FormLabel>Vételár (Ft)</FormLabel>
-                      <FormControl><Input type="number" min={100} max={1000000} placeholder="pl. 2500" {...field} /></FormControl>
-                      <p className="text-xs text-muted-foreground">Minimum 100 Ft · Maximum 1.000.000 Ft</p>
+                      <FormControl><Input type="number" min={100} placeholder="pl. 25 000 vagy 45 000 000" {...field} /></FormControl>
+                      <p className="text-xs text-muted-foreground">Minimum 100 Ft · Nincs felső összeghatár</p>
                       <FormMessage />
                     </FormItem>
                   )} />

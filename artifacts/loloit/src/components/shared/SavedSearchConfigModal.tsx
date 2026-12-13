@@ -65,7 +65,7 @@ export function SavedSearchConfigModal({
 
     addSavedSearch({
       title: title.trim(),
-      module: module,
+      module: (module === "services" ? "providers" : module) as any,
       query: query,
       location: location,
       filtersSummary: `Modul: ${module.toUpperCase()} · Keresés: "${query || title}" · Település: ${location || "Országos"}${onlyVerifiedSellers ? " · Csak VERIFIED" : ""}`,

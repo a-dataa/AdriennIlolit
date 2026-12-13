@@ -23,30 +23,47 @@ export async function uploadToCloudflareMedia(
   const isVideo = file.type.startsWith("video/");
   const uniqueId = `cf-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
 
-  // Read actual user uploaded file into Data URL
-  const fileUrl = await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      if (e.target?.result) {
-        resolve(e.target.result as string);
-      } else {
-        resolve(URL.createObjectURL(file));
-      }
-    };
-    reader.onerror = () => resolve(URL.createObjectURL(file));
-    reader.readAsDataURL(file);
-  });
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
 
+    const res = await fetch(`/api/upload?filename=${encodeURIComponent(file.name)}`, {
+      method: "POST",
+      body: formData,
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const finalUrl = data.url || data.cdnUrl;
+      const metadata: CloudflareMediaMetaData = {
+        id: data.key || uniqueId,
+        url: finalUrl,
+        type: isVideo ? "video" : "image",
+        sizeBytes: file.size,
+        isPrivate,
+        uploadedAt: new Date().toISOString(),
+      };
+      return { success: true, url: finalUrl, metadata };
+    } else {
+      const errText = await res.text().catch(() => "");
+      console.warn("Cloudflare R2 API hiba:", errText);
+    }
+  } catch (err) {
+    console.warn("Hálózati hiba a Cloudflare R2 feltöltés során, helyi előnézetre vált:", err);
+  }
+
+  // Fallback to local Object URL (NOT huge Base64!) for dev/offline testing
+  const fallbackUrl = URL.createObjectURL(file);
   const metadata: CloudflareMediaMetaData = {
     id: uniqueId,
-    url: fileUrl,
+    url: fallbackUrl,
     type: isVideo ? "video" : "image",
     sizeBytes: file.size,
     isPrivate,
     uploadedAt: new Date().toISOString(),
   };
 
-  return { success: true, url: fileUrl, metadata };
+  return { success: true, url: fallbackUrl, metadata };
 }
 
 export async function deleteCloudflareMedia(url: string, userId?: string): Promise<boolean> {

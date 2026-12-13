@@ -79,8 +79,8 @@ export function getCalculatedDistance(
   cityInput: string,
   itemLocation: string
 ): number | null {
-  const inputClean = extractCityName(cityInput.trim());
-  const itemClean = extractCityName(itemLocation.trim());
+  const inputClean = extractCityName((cityInput || "").trim());
+  const itemClean = extractCityName((itemLocation || "").trim());
 
   if (!inputClean || !itemClean) return null;
   if (normalizeCityString(inputClean) === normalizeCityString(itemClean)) {
@@ -100,9 +100,13 @@ export function getCalculatedDistance(
  */
 export function applyLocationFilter(
   itemLocation: string,
-  state: LocationSearchState
+  state?: LocationSearchState
 ): { matches: boolean; distanceKm: number | null } {
-  const cityInput = state.cityInput.trim();
+  if (!itemLocation || !state) {
+    return { matches: true, distanceKm: null };
+  }
+
+  const cityInput = (state.cityInput || "").trim();
 
   // No filter set → show everything
   if (!cityInput) {

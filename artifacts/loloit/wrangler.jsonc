@@ -3,7 +3,14 @@
   "name": "ilolit",
   "pages_build_output_dir": "./dist/public",
   "compatibility_date": "2026-08-22",
+  "r2_buckets": [
+    {
+      "binding": "R2_MEDIA",
+      "bucket_name": "loloit-images"
+    }
+  ],
   "observability": {
     "enabled": true
   }
 }
+

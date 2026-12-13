@@ -294,21 +294,34 @@ function AppRouterInner() {
       <Route path="/marketplace" component={Search} />
       <Route path="/booking" component={InteractiveCalendarBookingApp} />
       <Route path="/providers/register" component={GeneralProviderRegister} />
+      <Route path="/provider/register" component={GeneralProviderRegister} />
+      <Route path="/szolgaltato/regisztracio" component={GeneralProviderRegister} />
+      <Route path="/szolgaltato-regisztracio" component={GeneralProviderRegister} />
+      <Route path="/regisztralj-vallalkozokent" component={GeneralProviderRegister} />
+      <Route path="/vallalkozo/regisztracio" component={GeneralProviderRegister} />
+      <Route path="/vallalkozo-regisztracio" component={GeneralProviderRegister} />
+      <Route path="/vallalkozo" component={GeneralProviderRegister} />
       <Route path="/providers/dashboard" component={GeneralProviderDashboard} />
+      <Route path="/provider/dashboard" component={GeneralProviderDashboard} />
+      <Route path="/szolgaltato/dashboard" component={GeneralProviderDashboard} />
+      <Route path="/szolgaltato-dashboard" component={GeneralProviderDashboard} />
       <Route path="/providers" component={ProvidersHome} />
       <Route path="/szolgaltatasok" component={ProvidersHome} />
 
+      <Route path="/real-estate/dashboard" component={RealEstateDashboard} />
+      <Route path="/realestate/dashboard" component={RealEstateDashboard} />
+      <Route path="/ingatlan/dashboard" component={RealEstateDashboard} />
       <Route path="/real-estate" component={RealEstate} />
       <Route path="/realestate" component={RealEstate} />
       <Route path="/ingatlan" component={RealEstate} />
       <Route path="/ingatlanok" component={RealEstate} />
-      <Route path="/real-estate/dashboard" component={RealEstateDashboard} />
 
+      <Route path="/vehicles/dashboard" component={VehiclesDashboard} />
+      <Route path="/jarmuvek/dashboard" component={VehiclesDashboard} />
       <Route path="/vehicles" component={Vehicles} />
       <Route path="/jarmuvek" component={Vehicles} />
       <Route path="/jarmu" component={Vehicles} />
       <Route path="/autok" component={Vehicles} />
-      <Route path="/vehicles/dashboard" component={VehiclesDashboard} />
 
       <Route path="/education" component={EducationPage} />
       <Route path="/oktatas" component={EducationPage} />

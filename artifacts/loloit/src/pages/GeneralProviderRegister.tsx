@@ -5,38 +5,43 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { 
-  Sparkles, CheckCircle2, ShieldCheck, ArrowRight, Building, 
-  MapPin, Phone, Mail, CreditCard, Star, Zap, Check, Lock 
+  Building, CreditCard, Check 
 } from "lucide-react";
 import { ALL_PROVIDER_CATEGORIES } from "@/data/allProvidersData";
 import { useToast } from "@/hooks/use-toast";
+import { useUserAccountStore } from "@/lib/userAccountStore";
 
 type SubscriptionTier = "FREE" | "BASIC" | "PRO" | "PREMIUM";
 
 export function GeneralProviderRegister() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { currentUser, upgradeToProvider, register } = useUserAccountStore();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
 
   // Form states
   const [businessName, setBusinessName] = useState("");
-  const [category, setCategory] = useState(ALL_PROVIDER_CATEGORIES[0].name);
-  const [profession, setProfession] = useState(ALL_PROVIDER_CATEGORIES[0].subcategories[0]);
   const [city, setCity] = useState("Budapest");
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [bio, setBio] = useState("");
 
+  const defaultCategory = ALL_PROVIDER_CATEGORIES[0]?.name || "Acél- és fémipar";
+  const defaultSub = ALL_PROVIDER_CATEGORIES[0]?.subcategories?.[0] || "Acél- és lakatos";
+
+  const [category, setCategory] = useState(defaultCategory);
+  const [profession, setProfession] = useState(defaultSub);
+
   // Subscription state
   const [tier, setTier] = useState<SubscriptionTier>("PRO");
 
   // Subcategories for active category
-  const selectedCategoryObj = ALL_PROVIDER_CATEGORIES.find(c => c.name === category);
-  const subcategories = selectedCategoryObj ? selectedCategoryObj.subcategories : [];
+  const selectedCategoryObj = (ALL_PROVIDER_CATEGORIES || []).find(c => c?.name === category);
+  const subcategories = selectedCategoryObj?.subcategories || [];
 
   const handleCategoryChange = (newCat: string) => {
     setCategory(newCat);
@@ -61,6 +66,34 @@ export function GeneralProviderRegister() {
 
   const handleFinishRegistration = (e: React.FormEvent) => {
     e.preventDefault();
+
+    const providerData = {
+      companyName: businessName.trim(),
+      businessType: "service" as const,
+      description: bio.trim() || `${businessName} - ${profession} (${category})`,
+      categories: [category, profession],
+      phone: phone.trim(),
+      address: `${city}, ${address}`.trim()
+    };
+
+    if (currentUser) {
+      upgradeToProvider(providerData);
+    } else {
+      const regRes = register({
+        email: email.trim(),
+        password: "ProviderPass123!",
+        nickname: businessName.replace(/\s+/g, "_") + "_" + Math.floor(100 + Math.random() * 900),
+        realName: businessName,
+        termsAccepted: true
+      });
+      if (regRes.success) {
+        upgradeToProvider(providerData);
+      }
+    }
+
+    localStorage.setItem("ilolit_auth", "logged_in");
+    window.dispatchEvent(new Event("ilolit_auth_change"));
+
     toast({
       title: "🎉 Sikeres Szolgáltatói Regisztráció!",
       description: `Gratulálunk! A(z) "${businessName}" bemutatkozó profilod elkészült a(z) ${category} ágazatban.`

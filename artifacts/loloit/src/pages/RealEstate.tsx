@@ -294,7 +294,7 @@ export default function RealEstate() {
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [transFilter, setTransFilter] = useState<string>("all");
-  const [priceMax, setPriceMax] = useState<number>(300000000);
+  const [priceMax, setPriceMax] = useState<number>(500000000);
   const [inquirySent, setInquirySent] = useState(false);
   const [inquiryText, setInquiryText] = useState("");
   // Location search (dual-mode)
@@ -314,7 +314,7 @@ export default function RealEstate() {
       
       const matchesType = typeFilter === "all" || p.type === typeFilter;
       const matchesTrans = transFilter === "all" || p.transaction === transFilter;
-      const matchesPrice = p.priceNum <= priceMax;
+      const matchesPrice = priceMax >= 500000000 || p.priceNum <= priceMax;
 
       return matchesSearch && matchesType && matchesTrans && matchesPrice;
     }).sort((a, b) => {
@@ -366,7 +366,7 @@ export default function RealEstate() {
                   setSearchQuery("");
                   setTypeFilter("all");
                   setTransFilter("all");
-                  setPriceMax(300000000);
+                  setPriceMax(500000000);
                   setLocationState(DEFAULT_LOCATION_STATE);
                 }}
                 className="text-xs font-extrabold text-emerald-600 hover:underline"
@@ -459,14 +459,14 @@ export default function RealEstate() {
               <div className="flex justify-between items-center text-xs font-black text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                 <span>Max ár</span>
                 <span className="text-emerald-600">
-                  {priceMax >= 300000000 ? "Bármennyi" : `${(priceMax / 1000000).toLocaleString()} M Ft`}
+                  {priceMax >= 500000000 ? "Bármennyi" : `${(priceMax / 1000000).toLocaleString()} M Ft`}
                 </span>
               </div>
               <input
                 type="range"
                 min="50000"
-                max="300000000"
-                step="50000"
+                max="500000000"
+                step="500000"
                 value={priceMax}
                 onChange={(e) => setPriceMax(Number(e.target.value))}
                 className="w-full accent-emerald-600 cursor-pointer"
@@ -523,7 +523,7 @@ export default function RealEstate() {
                   lat: 48.1035 + ((idx * 0.015) % 0.1),
                   lng: 20.7784 + ((idx * 0.02) % 0.1)
                 }))}
-                currentCity={locationState.selectedCity || "Miskolc"}
+                currentCity={locationState.cityInput || "Miskolc"}
                 onSelectProperty={(prop) => {
                   const found = filteredProperties.find((p) => p.id === prop.id);
                   if (found) setSelectedProperty(found);
@@ -965,7 +965,7 @@ export default function RealEstate() {
           onClose={() => setIsReportModalOpen(false)}
           targetTitle={selectedProperty.title}
           targetId={selectedProperty.id}
-          targetType="hirdetes"
+          targetType="hirdetés"
         />
       )}
     </Layout>

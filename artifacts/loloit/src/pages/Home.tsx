@@ -82,7 +82,7 @@ export function Home() {
 
       {/* ── 1. UNIFIED PAGE HEADER SCHEMA ── */}
       <UnifiedModuleHeader
-        title="ILOLIT Komplex Platform"
+        title="Minden, amit keresel – egy helyen."
         subtitle="Vásárolj, foglalj szépségápolási időpontot, keress szakembert, találd meg leendő ingatlanodat vagy járművedet, és tanulj – egyetlen professzionális felületen."
         searchPlaceholder="Mit keresel ma? (pl. bőrdzseki, fodrász, 2 szobás lakás, BMW)"
         searchValue={searchValue}
@@ -177,11 +177,11 @@ export function Home() {
               subtitle={item.subtitle}
               imageUrl={item.imageUrl}
               moduleKey={activeTab}
-              badgeText={item.badgeText}
-              rating={item.rating}
-              reviewCount={item.reviewCount}
-              isVerified={item.isVerified}
-              specs={item.specs}
+              badgeText={(item as any).badgeText}
+              rating={(item as any).rating}
+              reviewCount={(item as any).reviewCount}
+              isVerified={(item as any).isVerified}
+              specs={(item as any).specs}
               href={
                 activeTab === "realestate"
                   ? `/real-estate?id=${item.id}`

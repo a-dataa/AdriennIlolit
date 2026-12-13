@@ -255,6 +255,13 @@ export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalP
             >
               ✨ Új Regisztráció
             </button>
+            <a
+              href="/providers/register"
+              onClick={() => onClose()}
+              className="flex-1 py-2 text-xs font-bold text-center border-b-2 border-transparent text-amber-600 hover:text-amber-700 transition flex items-center justify-center gap-1"
+            >
+              💼 Vállalkozóknak
+            </a>
           </div>
         )}
 

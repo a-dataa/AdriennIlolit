@@ -8,41 +8,33 @@ export interface UploadResult {
   size: number;
 }
 
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => resolve(URL.createObjectURL(file));
-    reader.readAsDataURL(file);
-  });
-}
-
 export async function uploadImageToCloudflare(file: File): Promise<UploadResult> {
-  const dataUrl = await fileToDataUrl(file);
-
   try {
-    const res = await fetch("/api/upload/image", {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await fetch(`/api/upload?filename=${encodeURIComponent(file.name)}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: dataUrl, filename: file.name }),
+      body: formData,
     });
 
     if (res.ok) {
       const data = await res.json();
       return {
-        url: data.url || dataUrl,
-        fallbackUrl: data.url || dataUrl,
+        url: data.url,
+        fallbackUrl: data.url,
         key: data.key || `media-${Date.now()}`,
         mimeType: file.type || "image/jpeg",
         size: file.size,
       };
     }
   } catch (err) {
-    console.warn("Cloudflare upload endpoint offline, using instant Base64 preview:", err);
+    console.warn("Cloudflare R2 upload offline, fallback to object URL:", err);
   }
 
+  const previewUrl = URL.createObjectURL(file);
   return {
-    url: dataUrl,
+    url: previewUrl,
     key: `local-${Date.now()}-${file.name}`,
     mimeType: file.type || "image/jpeg",
     size: file.size,
@@ -50,33 +42,34 @@ export async function uploadImageToCloudflare(file: File): Promise<UploadResult>
 }
 
 export async function uploadVideoToCloudflare(file: File): Promise<UploadResult> {
-  const dataUrl = await fileToDataUrl(file);
-
   try {
-    const res = await fetch("/api/upload/video", {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const res = await fetch(`/api/upload?filename=${encodeURIComponent(file.name)}`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ video: dataUrl, filename: file.name }),
+      body: formData,
     });
 
     if (res.ok) {
       const data = await res.json();
       return {
-        url: data.url || dataUrl,
-        fallbackUrl: data.url || dataUrl,
+        url: data.url,
+        fallbackUrl: data.url,
         key: data.key || `video-${Date.now()}`,
         mimeType: file.type || "video/mp4",
         size: file.size,
       };
     }
   } catch (err) {
-    console.warn("Cloudflare video upload endpoint offline, using instant Base64 preview:", err);
+    console.warn("Cloudflare video upload offline, fallback to object URL:", err);
   }
 
+  const previewUrl = URL.createObjectURL(file);
   return {
-    url: dataUrl,
+    url: previewUrl,
     key: `local-video-${Date.now()}-${file.name}`,
-    mimeType: file.type,
+    mimeType: file.type || "video/mp4",
     size: file.size,
   };
 }

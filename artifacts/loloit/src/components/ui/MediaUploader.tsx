@@ -89,6 +89,7 @@ export function MediaUploader({
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       processFiles(e.target.files);
+      e.target.value = "";
     }
   };
 

@@ -14,7 +14,7 @@ interface ImageUploaderProps {
 }
 
 export function ImageUploader({
-  value,
+  value = [],
   onChange,
   maxImages = 5,
   folder = "listings",
@@ -22,18 +22,30 @@ export function ImageUploader({
   onVideoChange
 }: ImageUploaderProps) {
   const { toast } = useToast();
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [videoUploading, setVideoUploading] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [isTileDragOver, setIsTileDragOver] = useState(false);
   const getUploadUrl = useGetUploadUrl();
 
   const compressImage = (file: File, maxDimension = 1920, quality = 0.85): Promise<string> => {
     return new Promise((resolve) => {
+      // 10s safety timeout to prevent stuck promises
+      const timeout = setTimeout(() => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve((e.target?.result as string) || "");
+        reader.onerror = () => resolve("");
+        reader.readAsDataURL(file);
+      }, 10000);
+
       const img = new Image();
       const objectUrl = URL.createObjectURL(file);
 
       img.onload = () => {
+        clearTimeout(timeout);
         URL.revokeObjectURL(objectUrl);
         let { width, height } = img;
 
@@ -64,9 +76,11 @@ export function ImageUploader({
       };
 
       img.onerror = () => {
+        clearTimeout(timeout);
         URL.revokeObjectURL(objectUrl);
         const reader = new FileReader();
-        reader.onload = (e) => resolve((e.target?.result as string) || objectUrl);
+        reader.onload = (e) => resolve((e.target?.result as string) || "");
+        reader.onerror = () => resolve("");
         reader.readAsDataURL(file);
       };
 
@@ -83,47 +97,51 @@ export function ImageUploader({
   };
 
   const processFileToUrl = async (file: File): Promise<string> => {
-    // 1. Try presigned upload if available
+    // 1. Try Cloudflare Pages R2 API endpoint
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`/api/upload?filename=${encodeURIComponent(file.name)}`, {
+        method: "POST",
+        body: formData,
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.url) return data.url;
+      }
+    } catch (e) {
+      // Fallback below
+    }
+
+    // 2. Try OpenAPI presigned URL if available
     try {
       if (getUploadUrl?.mutateAsync) {
         const presign = await getUploadUrl.mutateAsync({
           data: { filename: file.name, contentType: file.type || "image/jpeg", folder }
         });
         if (presign?.uploadUrl && presign?.url) {
-          if (presign.uploadUrl.startsWith("/api/upload/")) {
-            const compressed = await compressImage(file);
-            const res = await fetch(presign.uploadUrl, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ image: compressed, filename: file.name }),
-            });
-            if (res.ok) {
-              const data = await res.json();
-              return data.url || presign.url;
-            }
-          } else {
-            const cfRes = await fetch(presign.uploadUrl, {
-              method: "PUT",
-              headers: { "Content-Type": file.type || "image/jpeg" },
-              body: file,
-            });
-            if (cfRes.ok) {
-              return presign.url;
-            }
+          const cfRes = await fetch(presign.uploadUrl, {
+            method: "PUT",
+            headers: { "Content-Type": file.type || "image/jpeg" },
+            body: file,
+          });
+          if (cfRes.ok) {
+            return presign.url;
           }
         }
       }
     } catch (e) {
-      // Ignore network presign error and use robust compressed DataURL fallback
+      // Fallback
     }
 
-    // 2. Guaranteed compressed DataURL fallback (works offline, low payload size)
+    // 3. Fallback to compressed DataURL (works offline, in local dev, and saves cleanly)
     return await compressImage(file);
   };
 
-  const handleFiles = async (files: FileList | null) => {
+  const handleFiles = async (files: FileList | File[] | null) => {
     if (!files || files.length === 0) return;
-    const remaining = maxImages - value.length;
+    const currentList = Array.isArray(value) ? value : [];
+    const remaining = maxImages - currentList.length;
     if (remaining <= 0) {
       toast({ title: `Maximum ${maxImages} fotó tölthető fel`, variant: "destructive" });
       return;
@@ -147,7 +165,7 @@ export function ImageUploader({
       }
 
       if (newUrls.length > 0) {
-        onChange([...value, ...newUrls]);
+        onChange([...currentList, ...newUrls]);
         toast({ title: "Fotók sikeresen hozzáadva!" });
       }
     } catch (err: any) {
@@ -168,7 +186,6 @@ export function ImageUploader({
     setVideoUploading(true);
 
     try {
-      // Validate video duration <= 10.5 seconds using HTML5 video metadata
       const tempUrl = URL.createObjectURL(file);
       const video = document.createElement("video");
       video.preload = "metadata";
@@ -182,13 +199,12 @@ export function ImageUploader({
           setVideoUploading(false);
           toast({
             title: "⚠️ A videó túl hosszú!",
-            description: `A feltöltött videó ${Math.round(duration)} másodperces. Maximum 10 másodperces videót tölthetsz fel!`,
+            description: `A feltöltött videó ${Math.round(duration)} másodperces. Maximum 10 másodperces videót tölthetsd fel!`,
             variant: "destructive",
           });
           return;
         }
 
-        // Convert video to DataURL for preview & storage
         const reader = new FileReader();
         reader.onload = (e) => {
           const vUrl = e.target?.result as string;
@@ -209,7 +225,8 @@ export function ImageUploader({
   };
 
   const removeImage = (idx: number) => {
-    onChange(value.filter((_, i) => i !== idx));
+    const currentList = Array.isArray(value) ? value : [];
+    onChange(currentList.filter((_, i) => i !== idx));
   };
 
   const handleDragStart = useCallback((idx: number, e: React.DragEvent) => {
@@ -225,12 +242,13 @@ export function ImageUploader({
 
   const handleDrop = useCallback((idx: number, e: React.DragEvent) => {
     e.preventDefault();
+    const currentList = Array.isArray(value) ? value : [];
     if (dragIndex === null || dragIndex === idx) {
       setDragIndex(null);
       setOverIndex(null);
       return;
     }
-    const newOrder = [...value];
+    const newOrder = [...currentList];
     const [moved] = newOrder.splice(dragIndex, 1);
     newOrder.splice(idx, 0, moved);
     onChange(newOrder);
@@ -243,6 +261,8 @@ export function ImageUploader({
     setOverIndex(null);
   }, []);
 
+  const currentImages = Array.isArray(value) ? value : [];
+
   return (
     <div className="space-y-6">
       {/* 1. PHOTO UPLOADER SECTION (MAX 5) */}
@@ -250,20 +270,20 @@ export function ImageUploader({
         <div className="flex items-center justify-between">
           <label className="text-xs font-black uppercase text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
             <span>📸 Termékfotók</span>
-            <span className="text-slate-400 font-normal">({value.length} / max. {maxImages} fotó)</span>
+            <span className="text-slate-400 font-normal">({currentImages.length} / max. {maxImages} fotó)</span>
           </label>
         </div>
 
-        {value.length > 1 && (
+        {currentImages.length > 1 && (
           <p className="text-xs text-muted-foreground flex items-center gap-1">
             <GripVertical className="w-3 h-3" /> Húzd a képeket a sorrend megváltoztatásához
           </p>
         )}
 
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
-          {value.map((url, idx) => (
+          {currentImages.map((url, idx) => (
             <div
-              key={url}
+              key={url + idx}
               draggable
               onDragStart={(e) => handleDragStart(idx, e)}
               onDragOver={(e) => handleDragOver(idx, e)}
@@ -278,8 +298,11 @@ export function ImageUploader({
               <img src={url} alt={`Fotó ${idx + 1}`} className="object-cover w-full h-full pointer-events-none select-none" />
               <button
                 type="button"
-                onClick={() => removeImage(idx)}
-                className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center opacity-100 transition-opacity z-10"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  removeImage(idx);
+                }}
+                className="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/70 text-white flex items-center justify-center opacity-100 transition-opacity z-10 hover:bg-rose-600"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -294,13 +317,27 @@ export function ImageUploader({
             </div>
           ))}
 
-          {value.length < maxImages && (
-            <div>
-              <label
-                htmlFor="ilolit-photo-upload-input"
+          {currentImages.length < maxImages && (
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => !uploading && photoInputRef.current?.click()}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsTileDragOver(true);
+                }}
+                onDragLeave={() => setIsTileDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsTileDragOver(false);
+                  if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                    handleFiles(e.dataTransfer.files);
+                  }
+                }}
                 className={cn(
-                  "aspect-square rounded-xl border-2 border-dashed border-purple-300 dark:border-purple-800 flex flex-col items-center justify-center gap-1 text-purple-700 dark:text-purple-300 hover:border-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-colors bg-purple-50/50 dark:bg-purple-950/20 cursor-pointer w-full h-full min-h-[100px]",
-                  uploading && "opacity-50 cursor-not-allowed"
+                  "aspect-square rounded-xl border-2 border-dashed border-purple-300 dark:border-purple-800 flex flex-col items-center justify-center gap-1 text-purple-700 dark:text-purple-300 hover:border-purple-600 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition-all bg-purple-50/50 dark:bg-purple-950/20 cursor-pointer w-full h-full min-h-[100px]",
+                  uploading && "opacity-50 cursor-not-allowed",
+                  isTileDragOver && "border-purple-600 bg-purple-100 dark:bg-purple-900/40 scale-105"
                 )}
               >
                 {uploading ? (
@@ -311,10 +348,10 @@ export function ImageUploader({
                     <span className="text-[11px] font-extrabold text-center px-1">Fotó hozzáadása</span>
                   </>
                 )}
-              </label>
+              </button>
 
               <input
-                id="ilolit-photo-upload-input"
+                ref={photoInputRef}
                 type="file"
                 accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp,.avif"
                 multiple
@@ -360,8 +397,9 @@ export function ImageUploader({
             </div>
           ) : (
             <div>
-              <label
-                htmlFor="ilolit-video-upload-input"
+              <button
+                type="button"
+                onClick={() => !videoUploading && videoInputRef.current?.click()}
                 className="w-full p-4 rounded-2xl border-2 border-dashed border-purple-300 dark:border-purple-800 bg-purple-50/40 dark:bg-purple-950/20 flex items-center justify-center gap-3 text-slate-700 dark:text-slate-300 hover:border-purple-600 transition cursor-pointer"
               >
                 {videoUploading ? (
@@ -382,10 +420,10 @@ export function ImageUploader({
                     </div>
                   </>
                 )}
-              </label>
+              </button>
 
               <input
-                id="ilolit-video-upload-input"
+                ref={videoInputRef}
                 type="file"
                 accept="video/mp4,video/webm,video/quicktime,video/*"
                 className="hidden"

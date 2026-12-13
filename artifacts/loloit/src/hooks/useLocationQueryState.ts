@@ -75,5 +75,5 @@ export function useLocationQueryState(initialState: LocationSearchState = DEFAUL
     });
   }, []);
 
-  return [locationState, setLocationState] as const;
+  return [locationState || DEFAULT_LOCATION_STATE, setLocationState] as const;
 }
